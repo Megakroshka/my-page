@@ -141,6 +141,9 @@ h1{font-family:var(--hfont);font-weight:600;font-size:clamp(22px,3.4vw,32px);lin
 .row:hover{background:var(--hover)}
 .row:hover::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--acc)}
 .tag{width:34px;height:34px;display:grid;place-items:center;font-family:var(--hfont);font-weight:600;font-size:14px;flex:none;border-radius:10px}
+.tag.wftag{width:auto;min-width:34px;max-width:96px;padding:0 7px;border:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.tag.wftag:hover{filter:brightness(1.15)}
+.pwfield{display:flex;gap:6px;align-items:center}.pwfield input{flex:1;min-width:0}
 .t4{background:color-mix(in srgb,var(--e4) 16%,transparent);color:var(--e4)}
 .t3{background:color-mix(in srgb,var(--e3) 18%,transparent);color:var(--e3)}
 .t2{background:color-mix(in srgb,var(--e2) 18%,transparent);color:var(--e2)}
@@ -305,6 +308,13 @@ dialog.wide{width:min(1000px,96vw)}
 .icopick button.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .colpick button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;padding:0}
 .colpick button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--dlg) inset}
+.cpick{width:28px;height:28px;border-radius:50%;position:relative;overflow:hidden;border:2px solid transparent;cursor:pointer;display:inline-block;flex:none}
+.cpick.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--dlg) inset}
+.cpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.lseg{display:flex;flex-wrap:wrap;gap:6px}
+.lseg button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 11px;font-size:13px;color:var(--soft);cursor:pointer}
+.lseg button.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.lookprev{position:sticky;top:0;z-index:1}
 .catlist{display:flex;flex-direction:column;gap:6px}
 .catrow{display:flex;gap:4px;align-items:center}
 .catrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink)}
@@ -404,6 +414,15 @@ body:has(.selbar) .toast,body:has(.selbar) .errbar{bottom:calc(130px + env(safe-
 .dtools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 .dtbtn{border:1px solid #E9D9C3;background:#fff;border-radius:9px;padding:5px 10px;font-size:13px;color:#2B2620}
 .dtbtn:hover{border-color:#FF8FB1}.dtbtn.danger{color:#B3261E}
+.dtbtn.voice{font-weight:600}.dtbtn.rec{background:#FF5C7A;border-color:#FF5C7A;color:#fff;animation:recpulse 1.2s ease-in-out infinite}
+@keyframes recpulse{50%{box-shadow:0 0 0 6px rgba(255,92,122,.25)}}
+.vbubble{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(560px,92vw);background:#2B2620;color:#fff;padding:10px 16px;border-radius:14px;font-size:15px;z-index:60;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.pindots{display:flex;justify-content:center;gap:16px;margin:4px 0 18px}.pindots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc);display:block;transition:.15s}.pindots i.on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.pindots.shake{animation:pshake .35s}@keyframes pshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin-bottom:6px}
+.pinpad button{height:60px;border-radius:50%;width:60px;justify-self:center;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:22px;font-family:var(--hfont);cursor:pointer}
+.pinpad button:active{background:var(--hover);transform:scale(.95)}.pinpad .pbio{font-size:11px;font-family:inherit}
+.qchk{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;color:var(--ink)}
 .dpage{position:relative;min-height:62vh;border-radius:10px;background-color:#FFFDF8;background-image:linear-gradient(#EDE4D3 1px,transparent 1px),linear-gradient(90deg,#EDE4D3 1px,transparent 1px);background-size:22px 22px;background-position:-1px -1px;border:1px solid #EFE6D6;overflow:hidden}
 .dtext{position:relative;min-height:62vh;padding:10px 14px;outline:none;font:23px/1.32 "Caveat","Segoe Print",cursive;color:#2B2620;white-space:pre-wrap;word-break:break-word}
 .dtext:empty::before{content:attr(data-ph);color:#B8AC9C;pointer-events:none}
@@ -638,24 +657,21 @@ const BASE_SECTIONS = [
   {id:"fav",title:"Избранное",sub:"Всё, что отмечено звёздочкой, из всех разделов."},
   {id:"system",title:"Система",sub:"Уровни, задания и достижения."},
   "sep",
-  {id:"sites",title:"Сайты движков",sub:"Админки и сайты движков 4, 3 и 2.",engines:["4","3","2"],status:true,groupBy:"engine"},
-  {id:"projects",title:"Проекты",sub:"Проекты движков 4 и 3: прод и тест, какие ASR, TTS и LLM подключены.",engines:["4","3"],env:true,stack:true,groupBy:"projenv"},
-  {id:"tasks",title:"Задачи",sub:"Что сделать по проектам. Перетаскивай карточки между колонками."},
+  {id:"sites",title:"Сайты движков",sub:"Админки и сайты движков 4 и 2.",engines:["4","2"],status:true,groupBy:"engine"},
+  {id:"projects",title:"Проекты",sub:"Проекты движка 4: прод и тест, какие ASR, TTS и LLM подключены. Цифру в квадратике можно менять: нажми на неё.",wf:true,env:true,stack:true,groupBy:"env"},
   {id:"diary",title:"Дневник",sub:"Как прошёл день: настроение, пара строк, рисунки и стикеры."},
   {id:"sheets",title:"Google-таблицы",sub:"Ссылки на Google-таблицы."},
   "sep",
   {id:"notes",title:"Заметки",sub:"Быстрые записки для себя. Пиши прямо на стикере."},
   {id:"habits",title:"Привычки и цели",sub:"Отмечай дни галочками. Огонёк — сколько дней подряд."},
-  {id:"asr",title:"ASR / TTS",sub:"Распознавание и синтез речи: сервисы, голоса, демо, документация.",speech:true},
-  {id:"learn",title:"Обучалки",sub:"Курсы, гайды, видео. Отмечай, сколько прошла.",progress:true},
-  {id:"apps",title:"Приложения",sub:"Программы и где их взять."},
-  {id:"refs",title:"Справочники",sub:"Справочная информация."},
+  {id:"asr",title:"ASR / TTS",sub:"Распознавание и синтез речи: сервисы, голоса, демо. Внизу — списки ASR, TTS и LLM для проектов.",speech:true},
+  {id:"learn",title:"Справочники и обучалки",sub:"Справочная информация, курсы, гайды, видео. У обучалок отмечай, сколько прошла.",progress:true},
+  {id:"apps",title:"Приложения",sub:"Программы, где их взять, логин и пароль под глазиком.",creds:true},
   "customtabs",
   {id:"kb",title:"База знаний",sub:"Промпты и большие тексты. Хранятся версии, можно привязать к проектам."},
-  {id:"scripts",title:"Скрипты (архив)",sub:"Старый раздел. Показывается, пока здесь есть записи.",engines:["","4","3","2"],env:"opt",groupBy:"engine",hideEmpty:true},
+  {id:"scripts",title:"Скрипты (архив)",sub:"Старый раздел. Показывается, пока здесь есть записи.",engines:["","4","2"],env:"opt",groupBy:"engine",hideEmpty:true},
   "sep",
   {id:"vault",title:"Пароли",sub:"Зашифрованы мастер-паролем. Без него их не прочитать, даже открыв файл."},
-  {id:"lists",title:"Списки ASR / TTS / LLM",sub:"Варианты, которые выбираются в проектах."},
   {id:"trash",title:"Корзина",sub:"Удалённое хранится здесь 30 дней. Можно восстановить или удалить насовсем."},
 ];
 const THEMES=[
@@ -706,10 +722,18 @@ function safeUrl(u){u=(u||"").trim();if(!u)return "";if(!/^[a-z]+:\/\//i.test(u)
 function autoName(u){try{const x=new URL(safeUrl(u));if(x.hostname.includes("docs.google.com"))return "Google-таблица";return x.hostname.replace(/^www\./,"")}catch{return ""}}
 const arr=v=>Array.isArray(v)?v.filter(Boolean):(v?[v]:[]);
 function normalize(s){s=s&&typeof s==="object"?s:{};
-  const mig=i=>i&&i.sec==="tts"?{...i,sec:"asr",stype:i.stype||"tts"}:i&&i.sec==="asr"&&!i.stype?{...i,stype:"asr"}:i;
+  const mig=i=>i&&i.sec==="tts"?{...i,sec:"asr",stype:i.stype||"tts"}:i&&i.sec==="asr"&&!i.stype?{...i,stype:"asr"}:i&&i.sec==="refs"?{...i,sec:"learn",lk:"ref"}:i;
   const items=(Array.isArray(s.items)?s.items:[]).map(i=>i.sec==="projects"?{...i,asr:arr(i.asr),tts:arr(i.tts),llm:arr(i.llm)}:mig(i));
-  if(Array.isArray(s.trash))s.trash=s.trash.map(t=>t.kind==="item"?{...t,data:mig(t.data),from:t.from==="TTS"||t.from==="ASR"?"ASR / TTS":t.from}:t);
+  if(Array.isArray(s.trash))s.trash=s.trash.map(t=>t.kind==="item"?{...t,data:mig(t.data),from:t.from==="TTS"||t.from==="ASR"?"ASR / TTS":t.from==="Справочники"||t.from==="Обучалки"?"Справочники и обучалки":t.from}:t);
   return {v:2,at:s.at||0,theme:s.theme||"neon",items,notes:Array.isArray(s.notes)?s.notes:[],sys:s.sys&&typeof s.sys==="object"?s.sys:{},diary:{days:s.diary&&s.diary.days&&typeof s.diary.days==="object"?s.diary.days:{},stickers:Array.isArray(s.diary?.stickers)?s.diary.stickers:[]},habits:Array.isArray(s.habits)?s.habits.map(h=>({...h,marks:h.marks&&typeof h.marks==="object"?h.marks:{}})):[],navOrder:Array.isArray(s.navOrder)?s.navOrder:null,trash:Array.isArray(s.trash)?s.trash:[],tabs:Array.isArray(s.tabs)?s.tabs.map(t=>({...t,cats:Array.isArray(t.cats)?t.cats:[]})):[{id:"games",title:"Anel",sub:"Моё: игры, сайты и всё, что захочу. Категории добавляй сама.",icon:"heart",color:"#FF6B9A",gif:12,cats:[]}],tasks:Array.isArray(s.tasks)?s.tasks:[],journal:Array.isArray(s.journal)?s.journal:[],docs:Array.isArray(s.docs)?s.docs.map(d=>({...d,projects:arr(d.projects),history:Array.isArray(d.history)?d.history:[]})):[],lists:{asr:s.lists?.asr||[],tts:s.lists?.tts||[],llm:s.lists?.llm||[]},vault:s.vault||null}}
+// разовые переносы при входе: записи движка 3 — в корзину (движок снесли)
+function migrateOnce(){
+  const old=state.items.filter(i=>(i.engine||"")==="3"&&["sites","projects","scripts"].includes(i.sec));
+  if(!old.length)return 0;
+  for(const it of old)toTrash("item",it,(SEC[it.sec]?.title||it.sec)+" · движок 3",it.name||autoName(it.url));
+  const ids=new Set(old.map(i=>i.id));state.items=state.items.filter(i=>!ids.has(i.id));state.docs.forEach(d=>d.projects=d.projects.filter(p=>!ids.has(p)));
+  change();return old.length;
+}
 function applyTheme(){if(!state)return;document.documentElement.dataset.theme=state.theme||"neon";setTimeout(()=>{const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#080B18"},0);try{localStorage.setItem("spravochnik-theme",state.theme)}catch{}}
 
 /* ---------- GitHub ---------- */
@@ -768,7 +792,7 @@ function updateSaveUI(){
   const mb=$("#mbsave");if(mb){mb.classList.toggle("clean",!dirty);mb.textContent=saving?"…":dirty?"Сохранить":"Сохранено"}
   const b=$("#saveBtn"),h=$("#savehint");if(!b)return;
   b.classList.toggle("clean",!dirty);
-  h.textContent=saving?"Сохраняю на GitHub…":dirty?"Есть несохранённые изменения. Ctrl+S или кнопка «Сохранить»":"Все изменения сохранены на GitHub";
+  h.textContent=saving?"Сохраняю на GitHub…":dirty?"Есть несохранённые изменения. Ctrl+S или «Сохранить», а то автосохранение — раз в 5 минут":"Все изменения сохранены на GitHub";
   h.classList.toggle("dirty",dirty);
 }
 async function saveFile(force){
@@ -788,7 +812,7 @@ async function saveFile(force){
     if(!r.ok)throw new Error("Ошибка "+r.status);
     remoteSha=(await r.json()).content.sha;fileSize=packed.length;
     dirty=false;try{localStorage.removeItem(DRAFT_KEY)}catch{}
-    hideErr();renderNav();toast("Сохранено на GitHub");actWritten=0;setTimeout(writeActivity,500);
+    hideErr();renderNav();toast(autoSave?"Автосохранено":"Сохранено на GitHub");actWritten=0;setTimeout(writeActivity,500);
   }catch(e){showErr("Не сохранилось: "+(!e.message||/fetch|network/i.test(e.message)?"нет связи с GitHub":e.message)+". Данные остались в браузере")}
   saving=false;updateSaveUI();
 }
@@ -876,7 +900,7 @@ let remoteBlob=null;
 async function start(){
   cfg=loadCfg();
   if(!cfg)return showSetup();
-  if(cfg.tok)return showUnlock();
+  if(cfg.tok)return qReady()?showQuick():showUnlock();
   TOKEN=cfg.token;gate(`${eyeAnim()}<p style="text-align:center">Загружаю…</p>`);
   try{remoteBlob=await fetchRemote()}catch(e){
     gate(`${gateTitle("Не получилось загрузить")}<p>${esc(e.message||"Нет связи с GitHub")}</p><button class="btn primary" data-act="gretry">Попробовать снова</button><button class="lnk" data-act="greset">Подключить заново</button>`);return}
@@ -913,7 +937,7 @@ async function finishUnlock(key){
   try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
     if(d&&d.salt===dataSalt&&d.at>(state.at||0)){const ds=await decryptBlob(d,dataKey);
       if(confirm("Нашлись несохранённые изменения с прошлого раза. Восстановить их?")){state=ds;dirty=true}else localStorage.removeItem(DRAFT_KEY)}}catch{}
-  lastPass=null;enterApp();
+  quickAfter(lastPass);lastPass=null;enterApp();
 }
 let lastPass=null;
 function showNewPass(){
@@ -926,7 +950,7 @@ async function unlockNewPass(){
   const k=await deriveKey(p,ub64(remoteBlob.salt));
   try{state=await decryptBlob(remoteBlob,k)}catch{$("#gerr").textContent="Неверный пароль";return}
   dataKey=k;dataSalt=remoteBlob.salt;try{localStorage.removeItem(DRAFT_KEY)}catch{}
-  await storeCfg();lastPass=null;enterApp();toast("Готово, новый пароль сохранён на этом устройстве");
+  await storeCfg();lastPass=null;qClear();enterApp();toast("Готово, новый пароль сохранён на этом устройстве");
 }
 function openChangePass(){
   showDlg(`<h2>Сменить мастер-пароль</h2>
@@ -949,7 +973,8 @@ async function changePass(){
   closeDlg();dirty=true;await saveFile();
   if(dirty){dataKey=oldKey;dataSalt=oldSalt;toast("Пароль не сменился: не получилось сохранить на GitHub. Попробуй ещё раз");return}
   await storeCfg();try{localStorage.removeItem(DRAFT_KEY)}catch{}
-  toast("Мастер-пароль изменён");
+  const hadQuick=!!qLoad();qClear();
+  toast(hadQuick?"Мастер-пароль изменён. Быстрый вход включи заново в меню":"Мастер-пароль изменён");
 }
 function openVaultPass(){
   showDlg(`<h2>Сменить пароль раздела «Пароли»</h2>
@@ -966,10 +991,11 @@ async function changeVaultPass(){
   closeDlg();toast("Пароль раздела изменён. Нажми «Сохранить»");
 }
 function extraReset(){if(failCount>=2&&$("#gextra"))$("#gextra").innerHTML='<button class="lnk" data-act="greset">Сбросить подключение на этом устройстве</button>'}
-async function unlock(){
-  const p=$("#m").value;if(!p)return;$("#gerr").textContent="Открываю…";lastPass=p;
+async function unlock(){const p=$("#m").value;if(!p)return;unlockMode="master";return unlockWith(p)}
+async function unlockWith(p){
+  if($("#gerr"))$("#gerr").textContent="Открываю…";lastPass=p;
   if(cfg.tok){
-    let key;try{key=await deriveKey(p,ub64(cfg.salt));TOKEN=await decStr(cfg.tok,key)}catch{failCount++;$("#gerr").textContent="Неверный мастер-пароль. Если меняла пароль на другом устройстве, здесь один раз введи старый";extraReset();return}
+    let key;try{key=await deriveKey(p,ub64(cfg.salt));TOKEN=await decStr(cfg.tok,key)}catch{if(unlockMode==="quick"){unlockMode="master";qClear();showUnlock();$("#gerr").textContent="Мастер-пароль сменился. Введи его, быстрый вход потом включишь заново";return}failCount++;$("#gerr").textContent="Неверный мастер-пароль. Если меняла пароль на другом устройстве, здесь один раз введи старый";extraReset();return}
     remoteBlob=null;return finishUnlock(key);
   }
   return finishUnlock(null);
@@ -989,7 +1015,108 @@ async function createNew(){
   state=normalize({theme:localStorage.getItem("spravochnik-theme")||"neon",items:[],notes:[]});
   state.at=Date.now();await storeCfg();enterApp();dirty=true;await saveFile();
 }
-function enterApp(){document.body.classList.remove("gated");applyTheme();try{purgeTrash()}catch{}try{sysOnEnter()}catch{}setTimeout(writeActivity,1500);if(matchMedia("(max-width:780px)").matches||matchMedia("(display-mode: standalone)").matches){cur="diary";dView="month";dMonth=null}render()}
+function enterApp(){document.body.classList.remove("gated");applyTheme();rebuildSections();try{purgeTrash()}catch{}let e3=0;try{e3=migrateOnce()}catch{}try{sysOnEnter()}catch{}setTimeout(writeActivity,1500);
+  const t=todayStr(),deep=/^#(today|diary)$/i.test(location.hash);
+  if(deep||matchMedia("(max-width:780px)").matches||matchMedia("(display-mode: standalone)").matches){cur="diary";dMonth=null;if(deep||!dayHas(state.diary.days[t])){dView="day";dDay=t;selStk=-1}else dView="month"}
+  if(deep)try{history.replaceState(null,"",location.pathname+location.search)}catch{}
+  render();if(e3)setTimeout(()=>toast(`Записи движка 3 (${e3}) перенесла в корзину`),700);setTimeout(quickOffer,900)}
+
+/* ---------- быстрый вход: код из 4 цифр или Face ID, мастер-пароль — раз в день ---------- */
+const QUICK_KEY="spr-quick";
+const qLoad=()=>{try{return JSON.parse(localStorage.getItem(QUICK_KEY)||"null")}catch{return null}};
+const qSave=q=>{try{localStorage.setItem(QUICK_KEY,JSON.stringify(q))}catch{}};
+const qClear=()=>{try{localStorage.removeItem(QUICK_KEY)}catch{}};
+const qValid=q=>!!(q&&cfg&&q.csalt===cfg.salt&&(q.pin||q.bio));
+const qReady=()=>{const q=qLoad();return qValid(q)&&q.day===todayStr()};
+let unlockMode="master",pinBuf="",quickOfferPass=null;
+async function pinKey(pin,salt){const base=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function prfKey(bytes){const base=await crypto.subtle.importKey("raw",bytes,"HKDF",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(0),info:enc.encode("coding-girl quick v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const bioSupported=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+async function bioCreate(salt){
+  const c=await navigator.credentials.create({publicKey:{rp:{name:"Coding girl"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"coding-girl",displayName:"Coding girl"},challenge:crypto.getRandomValues(new Uint8Array(32)),pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"preferred",userVerification:"required"},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=c.getClientExtensionResults?.().prf;if(!r||r.enabled===false)throw new Error("noprf");
+  return {id:new Uint8Array(c.rawId),out:r.results?.first?new Uint8Array(r.results.first):null};
+}
+async function bioGet(id,salt){
+  const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id}],userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults?.().prf;if(!r?.results?.first)throw new Error("noprf");return new Uint8Array(r.results.first);
+}
+function showQuick(msg){
+  const q=qLoad();pinBuf="";
+  gate(`${eyeAnim()}${gateTitle("Coding girl")}<p>${q.pin?"Введи код из 4 цифр":"Войди по Face ID"}</p>
+  ${q.pin?`<div class="pindots">${[0,1,2,3].map(()=>"<i></i>").join("")}</div>
+  <div class="pinpad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-pd="${n}">${n}</button>`).join("")}${q.bio?`<button data-act="qbio" title="Face ID" class="pbio">Face ID</button>`:"<span></span>"}<button data-pd="0">0</button><button data-pd="del" title="Стереть">⌫</button></div>`:`<button class="btn primary" data-act="qbio">Войти по Face ID</button>`}
+  <div class="err" id="gerr">${esc(msg||"")}</div>
+  <button class="lnk" data-act="gmaster">Войти мастер-паролем</button>`);
+  if(q.bio&&!q.pin)setTimeout(()=>quickBio(true),300);
+}
+function pinDots(){document.querySelectorAll(".pindots i").forEach((x,i)=>x.classList.toggle("on",i<pinBuf.length))}
+function pinPress(k){if(k==="del")pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=k;pinDots();if(pinBuf.length===4)tryPin()}
+async function tryPin(){
+  const q=qLoad();if(!qValid(q)||!q.pin)return showUnlock();$("#gerr").textContent="Открываю…";
+  let p;try{p=await decStr(q.pin,await pinKey(pinBuf,ub64(q.pin.s)))}catch{
+    q.fails=(q.fails||0)+1;pinBuf="";pinDots();
+    if(q.fails>=5){qClear();showUnlock();$("#gerr").textContent="5 неверных попыток: код сброшен. Войди мастер-паролем";return}
+    qSave(q);$("#gerr").textContent=`Неверный код. Осталось попыток: ${5-q.fails}`;const pd=$(".pindots");if(pd){pd.classList.remove("shake");void pd.offsetWidth;pd.classList.add("shake")}return}
+  q.fails=0;qSave(q);unlockMode="quick";return unlockWith(p);
+}
+async function quickBio(auto){
+  const q=qLoad();if(!qValid(q)||!q.bio)return;if(!auto)$("#gerr").textContent="";
+  let p;try{const out=await bioGet(ub64(q.bio.id),ub64(q.bio.s));p=await decStr(q.bio,await prfKey(out))}
+  catch(e){if(!auto)$("#gerr").textContent=q.pin?"Face ID не сработал. Введи код":"Face ID не сработал. Нажми ещё раз или войди мастер-паролем";return}
+  unlockMode="quick";return unlockWith(p);
+}
+function quickAfter(p){
+  const q=qLoad();
+  if(unlockMode==="master"){if(qValid(q)){q.day=todayStr();q.fails=0;qSave(q)}else{if(q)qClear();let asked=null;try{asked=localStorage.getItem("spr-quick-asked")}catch{}if(p&&!asked)quickOfferPass=p}}
+  unlockMode="master";
+}
+function quickOffer(){const p=quickOfferPass;quickOfferPass=null;if(!p||!state||dlgCtx)return;try{localStorage.setItem("spr-quick-asked","1")}catch{}openQuick(p)}
+function openQuick(p){
+  const q0=qLoad(),q=qValid(q0)?q0:null;
+  showDlg(`<h2>Быстрый вход</h2>
+  <p style="font-size:14px;color:var(--soft);margin:0 0 14px">Мастер-пароль — раз в день. В остальное время — код из 4 цифр${bioSupported()?" или Face ID":""}. Настраивается отдельно на каждом устройстве.</p>
+  ${p?"":`<label class="f">Мастер-пароль<input id="qk-m" type="password" autocomplete="current-password"></label>`}
+  <div class="frow"><label class="f">Код из 4 цифр<input id="qk-p1" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="${q?.pin?"пусто — не менять":"••••"}"></label><label class="f">Код ещё раз<input id="qk-p2" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off"></label></div>
+  ${bioSupported()?`<label class="qchk"><input type="checkbox" id="qk-bio" ${!q||q.bio?"checked":""}> Face ID / отпечаток</label>`:""}
+  <label class="f">Закрывать справочник, если свернула дольше чем на<select id="qk-lock">${[[5,"5 минут"],[15,"15 минут"],[60,"1 час"],[0,"не закрывать"]].map(([v,l])=>`<option value="${v}" ${(q?.lock??15)===v?"selected":""}>${l}</option>`).join("")}</select></label>
+  <div class="dlgfoot">${q?`<button class="btn danger" data-act="qkoff">Выключить</button>`:""}<div class="r"><button class="btn" data-act="close">${q?"Отмена":"Не сейчас"}</button><button class="btn primary" data-act="qksave">${q?"Сохранить":"Включить"}</button></div></div>`,{kind:"quick",p});
+}
+async function saveQuick(){
+  const c=dlgCtx,btn=$('[data-act="qksave"]');const q0=qLoad(),old=qValid(q0)?q0:null;
+  const p=c.p||$("#qk-m")?.value||"";if(!p){toast("Введи мастер-пароль");return}
+  const p1=$("#qk-p1").value,p2=$("#qk-p2").value,wantBio=!!$("#qk-bio")?.checked;
+  if(p1||(!old?.pin&&!wantBio)){if(!/^\d{4}$/.test(p1)){toast("Код — ровно 4 цифры");return}if(p1!==p2){toast("Коды не совпадают");return}}
+  // Face ID — первым делом, пока действует нажатие на кнопку (Safari этого требует)
+  if(wantBio&&!old?.bio&&!c.bio?.out){
+    try{if(!c.bio){const s=crypto.getRandomValues(new Uint8Array(32));const r=await bioCreate(s);c.bio={id:r.id,s,out:r.out}}else c.bio.out=await bioGet(c.bio.id,c.bio.s)}
+    catch(e){c.bio=null;toast(e.message==="noprf"?"Face ID для сайтов тут не работает (нужен iOS 18 или новее). Оставь только код":"Face ID не включился"+(e.name==="NotAllowedError"?": отменено":""));return}
+    if(!c.bio.out){btn.textContent="Подтвердить Face ID";toast("Нажми ещё раз и подтверди Face ID, чтобы закончить");return}
+  }
+  btn.disabled=true;btn.textContent="Включаю…";
+  try{const k=await deriveKey(p,ub64(cfg.salt));await decStr(cfg.tok,k)}catch{btn.disabled=false;btn.textContent=old?"Сохранить":"Включить";toast("Мастер-пароль неверный");return}
+  const q={v:1,csalt:cfg.salt,day:todayStr(),fails:0,lock:+$("#qk-lock").value,pin:old?.pin||null,bio:wantBio?old?.bio||null:null};
+  if(p1){const s=crypto.getRandomValues(new Uint8Array(16));q.pin={s:b64(s),...await encStr(p,await pinKey(p1,s))}}
+  if(wantBio&&c.bio?.out)q.bio={id:b64(c.bio.id),s:b64(c.bio.s),...await encStr(p,await prfKey(c.bio.out))};
+  if(!q.pin&&!q.bio){btn.disabled=false;btn.textContent="Включить";toast("Включи код или Face ID");return}
+  qSave(q);closeDlg();toast(q.pin&&q.bio?"Готово: код и Face ID":q.pin?"Готово: вход по коду":"Готово: вход по Face ID");
+}
+// закрыть справочник, если приложение было свёрнуто дольше заданного (только при включённом быстром входе)
+let hiddenAt=0;
+function lockNow(){try{stopVoice()}catch{}try{if($("#dlg").open)closeDlg()}catch{}clearInterval(vaultTimer);dirty=false;dataKey=null;state=null;TOKEN=null;vaultKey=null;vaultItems=null;remoteBlob=null;start()}
+document.addEventListener("visibilitychange",()=>{
+  if(!state||document.body.classList.contains("gated")){hiddenAt=0;return}
+  if(document.hidden){hiddenAt=Date.now();if(dirty&&dataKey&&!saving)autoSaveNow(true);return}
+  const q=qLoad(),was=hiddenAt;hiddenAt=0;
+  if(was&&qValid(q)&&q.lock&&Date.now()-was>q.lock*60000)lockNow();
+});
+/* ---------- автосохранение раз в 5 минут ---------- */
+let autoSave=false;
+async function autoSaveNow(now){
+  if(!state||!dataKey||!dirty||saving||document.body.classList.contains("gated")||dlgCtx?.kind==="conflict"||navigator.onLine===false)return;
+  autoSave=true;try{await saveFile()}finally{autoSave=false}
+}
+setInterval(autoSaveNow,5*60*1000);
 function openConn(){
   showDlg(`<h2>Подключение GitHub</h2>
   <label class="f">Репозиторий<input id="c-repo" value="${esc(cfg.owner+"/"+cfg.repo)}"></label>
@@ -1042,6 +1169,7 @@ const I={
   edit:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
   search:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  key:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>',
   user:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
 };
 const ACC={system:"#4DA3FF",diary:"#FF8FB1",habits:"#3DDC84",trash:"#8A93A6",tasks:"#4DA3FF",journal:"#FF9F43",kb:"#B57CFF",fav:"#FFB020",notes:"#FFC93D",sites:"#2EF2FF",projects:"#9D6BFF",scripts:"#3DFF8E",sheets:"#34D399",asr:"#FF7AB6",tts:"#FFB86B",learn:"#7AA2FF",apps:"#5EEAD4",refs:"#C4B5FD",games:"#FF6B9A",vault:"#FFC43D",lists:"#2EF2FF"};
@@ -1069,7 +1197,7 @@ function renderNav(){
     if(s==="addtab"){h+=`<button class="navbtn navadd" data-act="newtab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Новая вкладка</span></button>`;continue}
     if(s.hideEmpty&&!state.items.some(i=>i.sec===s.id))continue;
     h+=`<button class="navbtn ${cur===s.id&&!query?"on":""}" data-go="${s.id}">${ico(s.icon||s.id)}<span>${esc(s.title)}</span><small>${count(s.id)}</small></button>`}
-  h+=`<div class="navfoot">${deferredInstall?'<button data-act="install" style="color:var(--acc);font-weight:600">📲 Установить приложение</button>':""}<span class="sizeinfo">${fileSize?`На GitHub: ${fmtSize(fileSize)}${rawSize?` (данные ${fmtSize(rawSize)})`:""}`:""}</span><button data-act="bmimport">Импорт закладок</button><button data-act="navorder">Порядок меню</button><button data-act="themes">Сменить тему</button><button data-act="import">Импорт из копии</button><button data-act="cpopen">Сменить мастер-пароль</button><button data-act="glock">Заблокировать</button><button data-act="gconn">Подключение GitHub</button><button data-act="exportjson">Скачать копию .json</button></div>`;
+  h+=`<div class="navfoot">${deferredInstall?'<button data-act="install" style="color:var(--acc);font-weight:600">📲 Установить приложение</button>':""}<span class="sizeinfo">${fileSize?`На GitHub: ${fmtSize(fileSize)}${rawSize?` (данные ${fmtSize(rawSize)})`:""}`:""}</span><button data-act="bmimport">Импорт закладок</button><button data-act="navorder">Порядок меню</button><button data-act="themes">Сменить тему</button><button data-act="import">Импорт из копии</button><button data-act="quick">Быстрый вход: код / Face ID</button><button data-act="cpopen">Сменить мастер-пароль</button><button data-act="glock">Заблокировать</button><button data-act="gconn">Подключение GitHub</button><button data-act="exportjson">Скачать копию .json</button></div>`;
   $("#nav").innerHTML=h;
 }
 const pinFirst=(a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(a.name||"").localeCompare(b.name||"","ru");
@@ -1077,17 +1205,18 @@ function stackPills(it){return `<div class="stack">${["asr","tts","llm"].map(k=>
 const genPill=g=>g==="m"?'<span class="gen m">♂ Мужской</span>':g==="f"?'<span class="gen f">♀ Женский</span>':"";
 function rowHtml(it,showSec){
   const s=SEC[it.sec],url=safeUrl(it.url);
-  const tag=s.engines?`<div class="tag t${it.engine||0}">${it.engine||"О"}</div>`:`<div class="tag t0">${ico(s.icon||s.id,16)}</div>`;
+  const tag=s.wf?`<button class="tag t4 wftag" data-wf="${it.id}" title="Поменять цифру или пометку">${esc(it.wf||"4")}</button>`:s.engines?`<div class="tag t${it.engine||0}">${it.engine||"О"}</div>`:it.sec==="learn"&&it.lk==="ref"?`<div class="tag t0">${ico("refs",16)}</div>`:`<div class="tag t0">${ico(s.icon||s.id,16)}</div>`;
   const nm=url?`<a class="name" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.name||autoName(url))}</a>`:`<span class="name">${esc(it.name)}</span>`;
   const meta=[];if(showSec)meta.push(esc(s.title));
-  const prog=s.progress?progHtml(it):"";
+  const prog=s.progress&&it.lk!=="ref"?progHtml(it):"";
+  if(s.creds&&(it.login||it.pw)){if(it.login)meta.push(`👤 ${esc(it.login)}`);if(it.pw)meta.push(`<span class="pw">${shown.has("a:"+it.id)?esc(it.pw):"••••••••"}</span>`)}
   if(s.speech&&it.stype)meta.push(`<span class="pchip">${stLabel(it.stype)}</span>`);
   if(it.env&&s.env)meta.push(`<span class="env ${it.env}">${it.env==="prod"?"Прод":"Тест"}</span>`);if(it.gender)meta.push(genPill(it.gender));
   if(url)meta.push(`<span class="dom">${esc(domainOf(url))}</span>`);
   if(it.note)meta.push(esc(it.note));if(it.status==="old")meta.push("старый");
   const selBox=selMode&&!showSec&&isMovable(it.sec)?`<input type="checkbox" class="selbox" data-selid="${it.id}" ${selected.has(it.id)?"checked":""}>`:"";
   return `<div class="row ${it.status==="old"?"old":""} ${it.pinned?"pinned":""} ${selBox?"selrow":""}">${selBox}${tag}<div style="min-width:0">${nm}${it.pinned?`<span class="mark" title="Закреплено">${ico("pin",14)}</span>`:""}<div class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>${s.stack?stackPills(it):""}${prog}</div>
-  <div class="acts">${s.id==="projects"?(()=>{const n=state.docs.filter(d=>d.projects.includes(it.id)).length;return `<button class="ib docs ${n?"has":""}" title="Документы проекта" data-pdocs="${it.id}">${ico("kb",16)}${n?`<small>${n}</small>`:""}</button>`})():""}<button class="ib star ${it.starred?"on":""}" title="${it.starred?"Убрать из избранного":"В избранное"}" data-star="${it.id}">${ico("fav",17)}</button><button class="ib pin ${it.pinned?"on":""}" title="${it.pinned?"Открепить":"Закрепить сверху"}" data-pin="${it.id}">${ico("pin",17)}</button>${url?`<button class="ib" title="Скопировать ссылку" data-copy="${esc(url)}">${I.copy}</button>`:""}<button class="ib" title="Изменить" data-edit="${it.id}">${I.edit}</button></div></div>`;
+  <div class="acts">${s.id==="projects"?(()=>{const n=state.docs.filter(d=>d.projects.includes(it.id)).length;return `<button class="ib docs ${n?"has":""}" title="Документы проекта" data-pdocs="${it.id}">${ico("kb",16)}${n?`<small>${n}</small>`:""}</button>`})():""}${s.creds&&it.pw?`<button class="ib" title="${shown.has("a:"+it.id)?"Скрыть пароль":"Показать пароль"}" data-apeek="${it.id}">${I.eye}</button>${it.login?`<button class="ib" title="Скопировать логин" data-copy="${esc(it.login)}">${I.user}</button>`:""}<button class="ib" title="Скопировать пароль" data-acopy="${it.id}">${I.key}</button>`:""}<button class="ib star ${it.starred?"on":""}" title="${it.starred?"Убрать из избранного":"В избранное"}" data-star="${it.id}">${ico("fav",17)}</button><button class="ib pin ${it.pinned?"on":""}" title="${it.pinned?"Открепить":"Закрепить сверху"}" data-pin="${it.id}">${ico("pin",17)}</button>${url?`<button class="ib" title="Скопировать ссылку" data-copy="${esc(url)}">${I.copy}</button>`:""}<button class="ib" title="Изменить" data-edit="${it.id}">${I.edit}</button></div></div>`;
 }
 function topBar(){
   const canAdd=!query&&cur!=="system"&&cur!=="trash"&&cur!=="lists"&&cur!=="notes"&&cur!=="fav"&&(cur!=="vault"||vaultItems);
@@ -1112,7 +1241,7 @@ function render(){
   let body;
   if(query)body=renderSearch();else if(cur==="vault")body=renderVault();else if(cur==="lists")body=renderLists();else if(cur==="notes")body=renderNotes();else if(cur==="fav")body=renderFav();else if(cur==="kb")body=renderKb();else if(cur==="tasks")body=renderTasks();else if(cur==="journal")body=renderJournal();else if(cur==="trash")body=renderTrash();else if(cur==="habits")body=renderHabits();else if(cur==="diary")body=renderDiary();else if(cur==="system")body=renderSystem();else body=renderSection(SEC[cur]);
   m.innerHTML=topBar()+body;
-  updateSaveUI();renderSelBar();if(cur==="diary"&&dView==="day")setPw();
+  updateSaveUI();renderSelBar();if(cur==="diary"&&dView==="day")setPw();else if(voiceRec)stopVoice();
   {const t=$("#mbtitle");if(t)t.textContent=query?"Поиск":(cur==="diary"&&dView==="day"&&dDay?new Date(dDay+"T12:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):(SEC[cur]?.title||"Coding girl"));const f=$("#fab");if(f)f.hidden=!(!query&&!(cur==="diary"&&dView==="day")&&cur!=="system"&&cur!=="trash"&&cur!=="lists"&&cur!=="notes"&&cur!=="fav"&&(cur!=="vault"||vaultItems))}
   if(focused){const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}
 }
@@ -1126,17 +1255,20 @@ function renderSection(s){
   let h=hero(s.id,s.title,s.sub);
   if(s.speech){
     h+=`<div class="filters"><button class="chip ${spFilter==="all"?"on":""}" data-spf="all">Все</button>${STYPES.map(([v,l])=>`<button class="chip ${spFilter===v?"on":""}" data-spf="${v}">${l}</button>`).join("")}${items.length?`<span class="gap"></span><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button>`:""}</div>`;
-    if(!items.length)return h+emptyBox("Здесь пока пусто.","+ Добавить первую запись");
+    if(!items.length)return h+emptyBox("Здесь пока пусто.","+ Добавить первую запись")+listsBlock();
     const groups=(spFilter==="all"?[...STYPES.map(([v,l])=>[l,items.filter(i=>i.stype===v)]),["Без типа",items.filter(i=>!STYPES.some(x=>x[0]===i.stype))]]:[["",items.filter(i=>i.stype===spFilter)]]);
     let any=false;
     for(const [t,list] of groups){if(!list.length)continue;any=true;h+=t?`<div class="group">${esc(t)}<span class="cnt">${list.length}</span></div>`:'<div style="height:6px"></div>';h+=`<div class="list">${list.sort(pinFirst).map(i=>rowHtml(i)).join("")}</div>`}
-    return any?h:h+emptyBox("Тут пока пусто.","+ Добавить");
+    return (any?h:h+emptyBox("Тут пока пусто.","+ Добавить"))+listsBlock();
   }
-  if(s.progress&&items.length){h+=`<div class="filters">${[["all","Все"],["doing","В процессе"],["new","Не начаты"],["done","Пройдены"]].map(([v,l])=>`<button class="chip ${lrnFilter===v?"on":""}" data-lrn="${v}">${l} ${v==="all"?"":items.filter(i=>progState(i)===v).length}</button>`).join("")}<span class="gap"></span><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button></div>`;
-    if(lrnFilter!=="all")items=items.filter(i=>progState(i)===lrnFilter);
-    const ord={doing:0,new:1,done:2};items=items.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||ord[progState(a)]-ord[progState(b)]||(a.name||"").localeCompare(b.name||"","ru"));
-    if(!items.length)return h+emptyBox("Тут пока пусто.","+ Добавить");
-    return h+`<div class="list">${items.map(i=>rowHtml(i)).join("")}</div>`}
+  if(s.progress&&items.length){const refs=items.filter(i=>i.lk==="ref"),crs=items.filter(i=>i.lk!=="ref");
+    h+=`<div class="filters">${[["all","Все"],["ref","Справочники"],["doing","В процессе"],["new","Не начаты"],["done","Пройдены"]].map(([v,l])=>`<button class="chip ${lrnFilter===v?"on":""}" data-lrn="${v}">${l} ${v==="all"?"":v==="ref"?refs.length:crs.filter(i=>progState(i)===v).length}</button>`).join("")}<span class="gap"></span><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button></div>`;
+    const ord={doing:0,new:1,done:2};
+    const sc=lrnFilter==="ref"?[]:crs.filter(i=>lrnFilter==="all"||lrnFilter===progState(i)).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||ord[progState(a)]-ord[progState(b)]||(a.name||"").localeCompare(b.name||"","ru"));
+    const sr=lrnFilter==="all"||lrnFilter==="ref"?refs.sort(pinFirst):[];
+    if(!sc.length&&!sr.length)return h+emptyBox("Тут пока пусто.","+ Добавить");
+    if(lrnFilter==="all"){if(sc.length)h+=`<div class="group">Обучалки<span class="cnt">${sc.length}</span></div><div class="list">${sc.map(i=>rowHtml(i)).join("")}</div>`;if(sr.length)h+=`<div class="group">Справочники<span class="cnt">${sr.length}</span></div><div class="list">${sr.map(i=>rowHtml(i)).join("")}</div>`;return h}
+    return h+`<div class="list">${(sc.length?sc:sr).map(i=>rowHtml(i)).join("")}</div>`}
   if(!s.speech&&isMovable(s.id)&&items.length)h+=`<div class="filters"><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button></div>`;
   if(s.engines&&s.engines.length>1){
     const opts=["all",...s.engines];
@@ -1154,7 +1286,7 @@ function renderSection(s){
   const by=pinFirst;
   let groups;
   if(s.groupBy==="engine")groups=s.engines.map(e=>[ENG_LABEL[e],items.filter(i=>(i.engine||"")===e).sort(by)]);
-  else if(s.groupBy==="projenv")groups=s.engines.flatMap(e=>[["prod","прод"],["test","тест"]].map(([v,l])=>[`${ENG_LABEL[e]}, ${l}`,items.filter(i=>i.engine===e&&i.env===v).sort(by)]));
+  else if(s.groupBy==="env")groups=[["Прод",items.filter(i=>i.env==="prod").sort(by)],["Тест",items.filter(i=>i.env==="test").sort(by)],["Без среды",items.filter(i=>i.env!=="prod"&&i.env!=="test").sort(by)]];
   else groups=[["",items.sort(by)]];
   for(const [t,list] of groups){if(!list.length)continue;
     h+=t?`<div class="group">${esc(t)}<span class="cnt">${list.length}</span></div>`:'<div style="height:6px"></div>';
@@ -1166,7 +1298,7 @@ function renderSearch(){
   const hit=state.items.filter(i=>[i.name,i.url,i.note,arr(i.asr).join(" "),arr(i.tts).join(" "),arr(i.llm).join(" ")].some(v=>(v||"").toLowerCase().includes(q)));
   hit.sort(pinFirst);
   const nh=state.notes.filter(n=>(n.text||"").toLowerCase().includes(q));
-  const th=state.tasks.filter(t=>(t.title+" "+(t.note||"")).toLowerCase().includes(q));
+  const th=[];
   const jh=[];
   const dyh=Object.entries(state.diary.days).filter(([k,d])=>((d.line||"")+" "+(d.text||"")).toLowerCase().includes(q)).sort((a,b)=>b[0].localeCompare(a[0]));
   const dh=state.docs.filter(d=>(d.title+" "+d.text).toLowerCase().includes(q)).sort(docSort);
@@ -1200,8 +1332,9 @@ function renderVault(){
   if(!vaultItems.length)return h+emptyBox("Паролей пока нет.","+ Добавить пароль");
   return h+`<div class="list">${[...vaultItems].sort((a,b)=>(a.where||"").localeCompare(b.where||"","ru")).map(vaultRow).join("")}</div>`;
 }
-function renderLists(){
-  const s=SEC.lists;let h=hero("lists",s.title,s.sub)+'<div class="lists">';
+function listsBlock(){return `<div class="group" style="margin-top:22px">Списки ASR / TTS / LLM<span class="cnt">для проектов</span></div><p class="sub" style="margin:0 0 10px">Варианты, которые выбираются в карточке проекта.</p>`+renderLists(true)}
+function renderLists(inner){
+  const s=SEC.lists||{title:"Списки",sub:""};let h=(inner?"":hero("lists",s.title,s.sub))+'<div class="lists">';
   for(const k of ["asr","tts","llm"]){
     h+=`<div><h3>${k.toUpperCase()}</h3><div class="lchips">${state.lists[k].length?state.lists[k].map((v,i)=>`<span class="lchip">${esc(v)}<button title="Удалить" data-ldel="${k}:${i}">×</button></span>`).join(""):'<span class="sub">Пока пусто</span>'}</div>
     <div class="addl"><input id="ladd-${k}" placeholder="Новый ${k.toUpperCase()}"><button class="btn" data-ladd="${k}">Добавить</button></div></div>`}
@@ -1272,8 +1405,8 @@ function openThemes(){
 }
 
 /* ---------- база знаний ---------- */
-const projLabel=p=>`${p.name||"Без названия"} (${p.engine||"?"}, ${p.env==="test"?"тест":"прод"})`;
-const projects=()=>state.items.filter(i=>i.sec==="projects").sort((a,b)=>(b.engine||"").localeCompare(a.engine||"")||(a.env||"").localeCompare(b.env||"")||(a.name||"").localeCompare(b.name||"","ru"));
+const projLabel=p=>`${p.name||"Без названия"} (${p.wf||"4"}, ${p.env==="test"?"тест":"прод"})`;
+const projects=()=>state.items.filter(i=>i.sec==="projects").sort((a,b)=>(a.env||"").localeCompare(b.env||"")||(a.name||"").localeCompare(b.name||"","ru"));
 const fmtDate=t=>t?new Date(t).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 const lines=t=>(t||"").split("\n").length;
 function docRow(d){
@@ -1800,25 +1933,63 @@ const ITEMS={
  petals:{s:"aura",r:"e",n:"Лепестки сакуры",svg:'<g fill="#FFB3D1" opacity=".9">'+[[24,60,20],[176,90,-30],[30,170,40],[172,190,10],[60,24,-20],[150,40,60],[18,240,30],[184,260,-40],[44,120,70],[160,140,-60]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="3.5" transform="rotate(${r} ${x} ${y})"/>`).join("")+'</g>'},
  golden:{s:"aura",r:"l",n:"Золотое сияние",svg:'<defs><radialGradient id="gld" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="#FFD24D" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24D" stop-opacity="0"/></radialGradient></defs><g stroke="#FFE58A" stroke-width="3" opacity=".45">'+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<line x1="${100+60*Math.cos(a)}" y1="${140+60*Math.sin(a)}" x2="${100+110*Math.cos(a)}" y2="${140+110*Math.sin(a)}"/>`}).join("")+'</g><ellipse cx="100" cy="140" rx="100" ry="130" fill="url(#gld)"/>'}
 };
-const SKINS=["#FFE3D3","#F8D0B0","#E8B48C","#C98E64","#8D5A3B"];
-const HAIRS=["#2B2233","#5A3A2E","#C68B59","#F2D27A","#F7A8C8","#9D6BFF","#4DA3FF","#EDEDED"];
-const EYES=["#6B3FA0","#3A7BD5","#2E8B57","#B5651D","#D3263A","#1A1A1A"];
-const HSTYLES={long:"Длинные",bob:"Каре",pony:"Хвостик"};
-function lookOf(){const z=state.sys;return z.look=z.look||{skin:SKINS[0],hair:HAIRS[0],eyes:EYES[0],style:"long"}}
+const SKINS=["#FFE3D3","#F8D0B0","#E8B48C","#C98E64","#8D5A3B","#FFF0E6","#F1C27D","#D9A066","#A86B45","#6B4430","#4A2F22","#CFE8FF","#E6D9FF","#D7F5E3"];
+const HAIRS=["#2B2233","#5A3A2E","#C68B59","#F2D27A","#F7A8C8","#9D6BFF","#4DA3FF","#EDEDED","#000000","#7A4B2A","#A0522D","#E8C07D","#D3263A","#FF7A3D","#3DDC84","#2EF2FF","#1F2A6B","#B57CFF","#FF8FD8","#7C8BA6"];
+const EYES=["#6B3FA0","#3A7BD5","#2E8B57","#B5651D","#D3263A","#1A1A1A","#FFC93D","#2EF2FF","#FF6B9A","#8A93A6","#3DDC84","#9D6BFF","#7A4B2A","#C0392B"];
+const CLOTH=["#FFFFFF","#2B2233","#2E3A66","#5B7DB1","#4DA3FF","#2EF2FF","#3DDC84","#FFC93D","#FF9F43","#D3263A","#FF6B9A","#FFB3D1","#9D6BFF","#5B3AA8","#8B5A3C","#9AA3B5"];
+const HAIR_S="M50 80 Q46 120 60 130 Q100 134 140 130 Q154 120 150 80Z";
+const HAIRDEF={
+ long:{n:"Длинные",back:"M50 80 Q44 160 60 212 Q100 224 140 212 Q156 160 150 80Z",sides:1},
+ bob:{n:"Каре",back:"M50 80 Q46 126 60 138 Q100 142 140 138 Q154 126 150 80Z",sides:1},
+ pony:{n:"Хвостик",back:HAIR_S,extra:c=>`<path d="M138 56 Q182 72 172 150 Q164 182 148 190 Q162 140 140 96Z" fill="${c}"/>`},
+ twin:{n:"Два хвоста",back:HAIR_S,sides:1,extra:c=>`<g fill="${c}"><path d="M60 58 Q12 78 20 170 Q24 204 40 218 Q34 160 58 100Z"/><path d="M140 58 Q188 78 180 170 Q176 204 160 218 Q166 160 142 100Z"/></g><circle cx="58" cy="62" r="6" fill="#FF6B9A"/><circle cx="142" cy="62" r="6" fill="#FF6B9A"/>`},
+ bun:{n:"Пучок",back:HAIR_S,extra:c=>`<circle cx="100" cy="28" r="20" fill="${c}"/><path d="M84 30 Q100 22 116 30" stroke="rgba(0,0,0,.18)" stroke-width="2" fill="none"/>`},
+ buns:{n:"Две гульки",back:HAIR_S,sides:1,extra:c=>`<g fill="${c}"><circle cx="64" cy="42" r="16"/><circle cx="136" cy="42" r="16"/></g>`},
+ braid:{n:"Коса",back:HAIR_S,mid:c=>`<g fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="1.5">${[0,1,2,3,4,5,6].map(i=>`<ellipse cx="${138-i*1.6}" cy="${128+i*15}" rx="${9.5-i*.6}" ry="9.5"/>`).join("")}</g><rect x="122" y="222" width="12" height="5" rx="2" fill="#FF6B9A"/><path d="M124 227 Q128 242 132 227Z" fill="${c}"/>`},
+ short:{n:"Короткая",back:"M52 80 Q50 112 62 120 Q100 124 138 120 Q150 112 148 80Z"},
+ wavy:{n:"Волнистые",back:"M50 80 Q38 118 52 148 Q40 180 56 208 Q76 228 100 220 Q124 228 144 208 Q160 180 148 148 Q162 118 150 80Z",sides:1},
+ side:{n:"Хвост набок",back:HAIR_S,mid:c=>`<path d="M60 92 Q30 140 42 198 Q48 224 64 228 Q54 180 76 126Z" fill="${c}"/><circle cx="62" cy="100" r="6" fill="#FF6B9A"/>`},
+ half:{n:"Полураспущенные",back:"M50 80 Q44 160 60 212 Q100 224 140 212 Q156 160 150 80Z",sides:1,extra:c=>`<circle cx="100" cy="34" r="12" fill="${c}"/>`},
+};
+const HSTYLES=Object.fromEntries(Object.entries(HAIRDEF).map(([k,x])=>[k,x.n]));
+const BANGS={
+ jag:{n:"Рваная",d:"M52 92 Q50 36 100 32 Q150 36 148 92 Q142 70 128 62 Q122 80 106 70 Q98 84 86 68 Q72 74 60 96Z"},
+ even:{n:"Ровная",d:"M52 92 Q50 36 100 32 Q150 36 148 92 L146 74 Q100 64 54 74Z"},
+ side:{n:"Набок",d:"M52 92 Q50 36 100 32 Q150 36 148 92 Q146 70 136 60 Q112 64 92 76 Q72 86 60 98Z"},
+ curtain:{n:"Шторка",d:"M52 92 Q50 36 100 32 Q150 36 148 92 Q142 62 104 50 L100 58 L96 50 Q58 62 52 92Z"},
+ open:{n:"Без чёлки",d:"M52 92 Q50 36 100 32 Q150 36 148 92 Q144 58 100 54 Q56 58 52 92Z"},
+};
+const OUTFITS={
+ uniform:{n:"Школьная форма",c1:"#FFFFFF",c2:"#2E3A66",svg:(a,b)=>`<path d="M74 140 Q100 132 126 140 L130 192 L70 192Z" fill="${a}"/><path d="M68 186 L132 186 L142 226 Q100 236 58 226Z" fill="${b}"/><path d="M92 136 L100 148 L108 136" fill="#FF8FB1"/>`},
+ dress:{n:"Платье",c1:"#FF8FB1",c2:"#FFFFFF",svg:(a,b)=>`<path d="M74 140 Q100 132 126 140 L130 188 L148 248 Q100 258 52 248 L70 188Z" fill="${a}"/><rect x="69" y="183" width="62" height="7" rx="3" fill="${b}"/><path d="M90 136 Q100 146 110 136" fill="none" stroke="${b}" stroke-width="3"/>`},
+ pants:{n:"Брюки",c1:"#FFFFFF",c2:"#2B2233",svg:(a,b)=>`<path d="M70 186 L130 186 L128 272 L104 272 L100 212 L96 272 L72 272Z" fill="${b}"/><path d="M74 140 Q100 132 126 140 L130 192 L70 192Z" fill="${a}"/><rect x="70" y="186" width="60" height="5" fill="rgba(0,0,0,.2)"/>`},
+ hoodie:{n:"Худи",c1:"#9D6BFF",c2:"#2B2233",sleeve:1,svg:(a,b)=>`<path d="M68 196 L132 196 L134 224 L104 224 L100 214 L96 224 L66 224Z" fill="${b}"/><path d="M70 140 Q100 128 130 140 L134 202 L66 202Z" fill="${a}"/><path d="M84 136 Q100 154 116 136" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="3"/><path d="M94 146 v14 M106 146 v14" stroke="#fff" stroke-width="2"/><rect x="84" y="178" width="32" height="14" rx="5" fill="rgba(0,0,0,.14)"/>`},
+ office:{n:"Офис",c1:"#2B2233",c2:"#2B2233",sleeve:1,svg:(a,b)=>`<path d="M70 188 L130 188 L128 238 L72 238Z" fill="${b}"/><path d="M74 140 Q100 132 126 140 L130 192 L70 192Z" fill="#FFFFFF"/><path d="M72 140 Q84 135 92 135 L100 168 L97 194 L68 194Z" fill="${a}"/><path d="M128 140 Q116 135 108 135 L100 168 L103 194 L132 194Z" fill="${a}"/>`},
+ sport:{n:"Спорт",c1:"#FF6B9A",c2:"#2B2233",svg:(a,b,s)=>`<path d="M70 186 L130 186 L126 278 L104 278 L100 214 L96 278 L74 278Z" fill="${b}"/><path d="M74 140 Q100 132 126 140 L127 160 L73 160Z" fill="${s}"/><path d="M78 140 L86 138 Q100 152 114 138 L122 140 L128 190 L72 190Z" fill="${a}"/>`},
+};
+const GLASSES={
+ none:{n:"Без очков",svg:""},
+ round:{n:"Круглые",svg:`<g fill="rgba(255,255,255,.14)" stroke="#2A1A2E" stroke-width="2.2"><circle cx="82" cy="96" r="12.5"/><circle cx="118" cy="96" r="12.5"/></g><path d="M94.5 94 Q100 90 105.5 94" stroke="#2A1A2E" stroke-width="2.2" fill="none"/>`},
+ square:{n:"Квадратные",svg:`<g fill="rgba(255,255,255,.14)" stroke="#2A1A2E" stroke-width="2.2"><rect x="69" y="86" width="26" height="20" rx="4"/><rect x="105" y="86" width="26" height="20" rx="4"/></g><path d="M95 94 Q100 91 105 94" stroke="#2A1A2E" stroke-width="2.2" fill="none"/>`},
+ cat:{n:"Кошачьи",svg:`<g fill="rgba(255,255,255,.14)" stroke="#2A1A2E" stroke-width="2.4" stroke-linejoin="round"><path d="M68 86 L96 90 Q96 106 84 107 Q70 106 68 86Z"/><path d="M132 86 L104 90 Q104 106 116 107 Q130 106 132 86Z"/></g><path d="M96 93 Q100 90 104 93" stroke="#2A1A2E" stroke-width="2.2" fill="none"/>`},
+ heart:{n:"Сердечки",svg:`<g fill="rgba(255,60,130,.78)" stroke="#B0154F" stroke-width="1.6"><path d="M82 108 L70 95 Q66 86 74 84 Q80 83 82 89 Q84 83 90 84 Q98 86 94 95Z"/><path d="M118 108 L106 95 Q102 86 110 84 Q116 83 118 89 Q120 83 126 84 Q134 86 130 95Z"/></g><path d="M94 92 Q100 88 106 92" stroke="#B0154F" stroke-width="2" fill="none"/>`},
+};
+const LOOK_DEF={skin:SKINS[0],hair:HAIRS[0],eyes:EYES[0],style:"long",bangs:"jag",outfit:"uniform",c1:"#FFFFFF",c2:"#2E3A66",glasses:"none",fr:""};
+function lookOf(){const z=state.sys;z.look={...LOOK_DEF,...(z.look||{})};return z.look}
 function eye(cx,col,flip){return `<ellipse cx="${cx}" cy="95" rx="8.5" ry="10.5" fill="#fff"/><ellipse cx="${cx}" cy="96.5" rx="7" ry="9" fill="${col}"/><ellipse cx="${cx}" cy="98" rx="3.6" ry="5" fill="#1A1020"/><circle cx="${cx-2.5}" cy="92" r="2.6" fill="#fff"/><circle cx="${cx+2.5}" cy="100.5" r="1.2" fill="#fff" opacity=".8"/><path d="M${cx-10} 88 Q${cx} 81 ${cx+10} 88" stroke="#2A1A2E" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M${flip?cx+9:cx-9} 88 l${flip?5:-5} -3" stroke="#2A1A2E" stroke-width="2" stroke-linecap="round"/>`}
 function charSvg(eq,look,cls,only){
-  const L=look,it=s=>eq[s]&&ITEMS[eq[s]]?ITEMS[eq[s]]:null;
-  const back={long:"M50 80 Q44 160 60 212 Q100 224 140 212 Q156 160 150 80Z",bob:"M50 80 Q46 126 60 138 Q100 142 140 138 Q154 126 150 80Z",pony:"M50 80 Q46 120 60 130 Q100 134 140 130 Q154 120 150 80Z"}[L.style]||"";
-  const pony=L.style==="pony"?`<path d="M138 56 Q182 72 172 150 Q164 182 148 190 Q162 140 140 96Z" fill="${L.hair}"/>`:"";
-  const acc=it("acc"),body=it("body"),hands=it("hands"),feet=it("feet"),wpn=it("weapon"),head=it("head"),aura=it("aura");
+  const L={...LOOK_DEF,...(look||{})},it=s=>eq[s]&&ITEMS[eq[s]]?ITEMS[eq[s]]:null;
   if(only){const x=ITEMS[only];return `<svg viewBox="${SLOTS[x.s].box}" class="${cls||""}">${x.svg}${x.top||""}</svg>`}
+  const H=HAIRDEF[L.style]||HAIRDEF.long,O=OUTFITS[L.outfit]||OUTFITS.uniform,arm=O.sleeve?L.c1:L.skin;
+  const acc=it("acc"),body=it("body"),hands=it("hands"),feet=it("feet"),wpn=it("weapon"),head=it("head"),aura=it("aura");
   return `<svg viewBox="0 0 200 300" class="${cls||""}">${aura?aura.svg:""}${acc&&acc.back?acc.svg:""}
-  <path d="${back}" fill="${L.hair}"/>${pony}
+  <path d="${H.back}" fill="${L.hair}"/>${H.extra?H.extra(L.hair):""}
   <rect x="82" y="200" width="15" height="84" rx="7" fill="${L.skin}"/><rect x="103" y="200" width="15" height="84" rx="7" fill="${L.skin}"/>
   ${feet?feet.svg:`<g fill="#3A2E48"><rect x="78" y="276" width="21" height="13" rx="6"/><rect x="101" y="276" width="21" height="13" rx="6"/></g>`}
-  <path d="M74 140 Q100 132 126 140 L130 192 L70 192Z" fill="#FFFFFF"/><path d="M68 186 L132 186 L142 226 Q100 236 58 226Z" fill="#2E3A66"/><path d="M92 136 L100 148 L108 136" fill="#FF8FB1"/>
+  ${O.svg(L.c1,L.c2,L.skin)}
   ${body?body.svg:""}
-  <path d="M76 146 Q60 172 64 198" stroke="${L.skin}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M124 146 Q140 172 136 198" stroke="${L.skin}" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M76 146 Q60 172 64 198" stroke="${arm}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M124 146 Q140 172 136 198" stroke="${arm}" stroke-width="12" fill="none" stroke-linecap="round"/>
+  ${H.mid?H.mid(L.hair):""}
   ${body&&body.top?body.top:""}
   ${hands?hands.svg:`<circle cx="64" cy="200" r="7.5" fill="${L.skin}"/><circle cx="136" cy="200" r="7.5" fill="${L.skin}"/>`}
   ${wpn?wpn.svg:""}
@@ -1827,9 +1998,11 @@ function charSvg(eq,look,cls,only){
   ${eye(82,L.eyes,false)}${eye(118,L.eyes,true)}
   <path d="M75 79 Q82 75 89 79 M111 79 Q118 75 125 79" stroke="${L.hair}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
   <ellipse cx="72" cy="108" rx="7" ry="4" fill="#FF8FB1" opacity=".45"/><ellipse cx="128" cy="108" rx="7" ry="4" fill="#FF8FB1" opacity=".45"/>
+  ${L.fr?`<g fill="#A0522D" opacity=".5">${[[66,104],[71,107],[76,103],[124,103],[129,107],[134,104],[69,110],[131,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3"/>`).join("")}</g>`:""}
   <path d="M95 113 Q100 117.5 105 113" stroke="#B5475E" stroke-width="2" fill="none" stroke-linecap="round"/>
-  <path d="M52 92 Q50 36 100 32 Q150 36 148 92 Q142 70 128 62 Q122 80 106 70 Q98 84 86 68 Q72 74 60 96Z" fill="${L.hair}"/>
-  ${L.style!=="pony"?`<path d="M53 84 Q46 118 56 142 L64 96Z" fill="${L.hair}"/><path d="M147 84 Q154 118 144 142 L136 96Z" fill="${L.hair}"/>`:""}
+  ${(GLASSES[L.glasses]||GLASSES.none).svg}
+  <path d="${(BANGS[L.bangs]||BANGS.jag).d}" fill="${L.hair}"/>
+  ${H.sides?`<path d="M53 84 Q46 118 56 142 L64 96Z" fill="${L.hair}"/><path d="M147 84 Q154 118 144 142 L136 96Z" fill="${L.hair}"/>`:""}
   <path d="M72 48 Q86 40 98 44" stroke="#fff" stroke-width="3" opacity=".25" fill="none" stroke-linecap="round"/>
   ${head?head.svg:""}</svg>`;
 }
@@ -1863,13 +2036,27 @@ function sysChar(){
 function openLook(){
   const L={...lookOf()};dlgCtx={kind:"look",L};drawLook();
 }
-function drawLook(){const L=dlgCtx.L,z=state.sys;
-  showDlg(`<h2>Внешность</h2><div class="lookwrap"><div class="lookprev">${charSvg(z.eq,L,"charmid")}</div><div class="lookopts">
-  <div class="f">Кожа<div class="colpick">${SKINS.map(c=>`<button type="button" class="${L.skin===c?"on":""}" style="background:${c}" data-lk="skin|${c}"></button>`).join("")}</div></div>
-  <div class="f">Волосы<div class="colpick">${HAIRS.map(c=>`<button type="button" class="${L.hair===c?"on":""}" style="background:${c}" data-lk="hair|${c}"></button>`).join("")}</div></div>
-  <div class="f">Причёска<div class="seg">${Object.entries(HSTYLES).map(([k,n])=>`<button type="button" class="${L.style===k?"on":""}" data-lk="style|${k}">${n}</button>`).join("")}</div></div>
-  <div class="f">Глаза<div class="colpick">${EYES.map(c=>`<button type="button" class="${L.eyes===c?"on":""}" style="background:${c}" data-lk="eyes|${c}"></button>`).join("")}</div></div></div></div>
-  <div class="dlgfoot"><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="looksave">Сохранить</button></div></div>`,dlgCtx)}
+function lookRow(k,list){const L=dlgCtx.L,own=!list.includes(L[k]);
+  return `<div class="colpick">${list.map(c=>`<button type="button" class="${L[k]===c?"on":""}" style="background:${c}" data-lk="${k}|${c}"></button>`).join("")}<label class="cpick ${own?"on":""}" title="Свой цвет" style="background:${own?L[k]:"conic-gradient(#ff5c7a,#ffc93d,#3ddc84,#2ef2ff,#4da3ff,#b57cff,#ff5c7a)"}"><input type="color" data-lkc="${k}" value="${esc(L[k])}"></label></div>`}
+function lookSeg(k,obj){const L=dlgCtx.L;return `<div class="lseg">${Object.entries(obj).map(([id,x])=>`<button type="button" class="${(L[k]||"")===id?"on":""}" data-lk="${k}|${id}">${esc(x.n)}</button>`).join("")}</div>`}
+function lookRandom(){const L=dlgCtx.L,pick=a=>a[Math.floor(Math.random()*a.length)];
+  L.style=pick(Object.keys(HAIRDEF));L.bangs=pick(Object.keys(BANGS));L.hair=pick(HAIRS);L.eyes=pick(EYES);L.skin=pick(SKINS.slice(0,11));
+  L.outfit=pick(Object.keys(OUTFITS));L.c1=pick(CLOTH);L.c2=pick(CLOTH);L.glasses=Math.random()<.3?pick(Object.keys(GLASSES).slice(1)):"none";L.fr=Math.random()<.25?"y":"";drawLook()}
+function drawLook(){const L=dlgCtx.L,z=state.sys,sc=$(".dlg")?.scrollTop||0;
+  showDlg(`<h2>Внешность</h2><div class="lookwrap"><div class="lookprev">${charSvg(z.eq,L,"charmid")}<button type="button" class="btn" data-act="lookrand" style="width:100%;margin-top:6px;padding:6px">🎲 Случайно</button></div><div class="lookopts">
+  <div class="f">Причёска${lookSeg("style",HAIRDEF)}</div>
+  <div class="f">Чёлка${lookSeg("bangs",BANGS)}</div>
+  <div class="f">Цвет волос${lookRow("hair",HAIRS)}</div>
+  <div class="f">Глаза${lookRow("eyes",EYES)}</div>
+  <div class="f">Кожа${lookRow("skin",SKINS)}</div>
+  <div class="f">Образ${lookSeg("outfit",OUTFITS)}</div>
+  <div class="f">Цвет верха${lookRow("c1",CLOTH)}</div>
+  <div class="f">Цвет низа${lookRow("c2",CLOTH)}</div>
+  <div class="f">Очки${lookSeg("glasses",GLASSES)}</div>
+  <div class="f">Детали${lookSeg("fr",{"":{n:"Без веснушек"},y:{n:"Веснушки"}})}</div>
+  <p class="sub" style="margin:0">Кружок с радугой — любой свой цвет. Доспехи и оружие из инвентаря надеваются поверх образа.</p></div></div>
+  <div class="dlgfoot"><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="looksave">Сохранить</button></div></div>`,dlgCtx,true);
+  const d=$(".dlg");if(d)d.scrollTop=sc}
 
 /* ---------- уведомления (push) ---------- */
 const b64u=u8=>b64(u8).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -1981,7 +2168,7 @@ function renderDay(){
   h+=`<div class="dpaperwrap"><div class="daytitle"><span class="dbig">${dt.getDate()}</span><span class="dsub"><b>${dt.toLocaleDateString("ru-RU",{month:"long",year:"numeric"})}</b><br>${dt.toLocaleDateString("ru-RU",{weekday:"long"})}</span></div>
   <div class="moods">${MOODS.map(e=>`<button class="mood ${d.mood===e?"on":""}" data-dmood="${e}">${e}</button>`).join("")}</div>
   <input class="dline" id="d-line" maxlength="120" placeholder="Коротко: как прошёл день?" value="${esc(d.line||"")}">
-  <div class="dtools"><button type="button" class="sfmt" data-dfmt="bold" title="Жирный"><b>Ж</b></button><button type="button" class="sfmt" data-dfmt="underline" title="Подчёркнутый"><u>Ч</u></button><button type="button" class="sfmt" data-dfmt="strikeThrough" title="Зачёркнутый"><s>З</s></button><span class="ssep"></span>${TEXT_COLORS.map(c=>`<button type="button" class="sfc" style="--fc:${c}" data-dfc="${c}" title="Цвет букв">А</button>`).join("")}<span class="ssep"></span>
+  <div class="dtools"><button type="button" class="dtbtn voice ${voiceRec?"rec":""}" data-act="dvoice" title="Надиктовать голосом">${voiceRec?"⏹ Стоп":"🎤 Голосом"}</button><span class="ssep"></span><button type="button" class="sfmt" data-dfmt="bold" title="Жирный"><b>Ж</b></button><button type="button" class="sfmt" data-dfmt="underline" title="Подчёркнутый"><u>Ч</u></button><button type="button" class="sfmt" data-dfmt="strikeThrough" title="Зачёркнутый"><s>З</s></button><span class="ssep"></span>${TEXT_COLORS.map(c=>`<button type="button" class="sfc" style="--fc:${c}" data-dfc="${c}" title="Цвет букв">А</button>`).join("")}<span class="ssep"></span>
     <button type="button" class="dtbtn" data-act="ddraw">✏️ Нарисовать</button><button type="button" class="dtbtn" data-act="dstk">🩷 Стикеры</button>${dayHas(state.diary.days[k])?`<button type="button" class="dtbtn danger" data-act="dclearday">Очистить</button>`:""}</div>
   <div class="dpage" id="dpage"><div class="dtext" contenteditable="true" spellcheck="false" data-dday="${k}" data-ph="Пиши здесь… А стикеры можно двигать пальцем.">${d.html?cleanNote(d.html):""}</div>
   <div class="dstk">${(d.stickers||[]).map((p,i)=>placedHtml(p,i)).join("")}</div></div></div>`;
@@ -2026,6 +2213,26 @@ document.addEventListener("pointerup",()=>{
   if(g.changed){const d=dayObj(dDay,false);if(d)d.at=Date.now();change()}
   if(!g.wasSel||!g.changed&&g.wasSel){selStk=g.wasSel&&!g.changed?-1:g.i;render()}
 });
+/* голосовой ввод в дневник (распознаёт браузер; на iPhone — Siri, нужен доступ к микрофону) */
+let voiceRec=null;
+function stopVoice(){const r=voiceRec;voiceRec=null;if(r)try{r.stop()}catch{}const b=document.querySelector('[data-act="dvoice"]');if(b){b.classList.remove("rec");b.textContent="🎤 Голосом"}document.getElementById("vbubble")?.remove()}
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("Тут голосовой ввод не работает. Нажми 🎤 на клавиатуре телефона");return}
+  const r=new SR();r.lang="ru-RU";r.continuous=true;r.interimResults=true;voiceRec=r;
+  const b=$('[data-act="dvoice"]');if(b){b.classList.add("rec");b.textContent="⏹ Стоп"}
+  const bub=document.createElement("div");bub.id="vbubble";bub.className="vbubble";bub.textContent="🎤 Говори, я записываю…";document.body.appendChild(bub);
+  r.onresult=ev=>{let interim="";for(let i=ev.resultIndex;i<ev.results.length;i++){const res=ev.results[i];if(res.isFinal)voiceInsert(res[0].transcript);else interim+=res[0].transcript}const bb=$("#vbubble");if(bb)bb.textContent="🎤 "+(interim||"Говори, я записываю…")};
+  r.onerror=ev=>{if(ev.error==="not-allowed"||ev.error==="service-not-allowed")toast("Нет доступа к микрофону. Разреши его в настройках");else if(ev.error!=="no-speech"&&ev.error!=="aborted")toast("Голосовой ввод: ошибка "+ev.error)};
+  r.onend=()=>{if(voiceRec===r)stopVoice()};
+  try{r.start()}catch{stopVoice();toast("Не получилось включить микрофон")}
+}
+function voiceInsert(txt){
+  txt=(txt||"").trim();const el=$(".dtext");if(!txt||!el)return;
+  const cur=el.innerText.replace(/\s+$/,""),cap=!cur||/[.!?…]$/.test(cur);
+  if(cap)txt=txt[0].toUpperCase()+txt.slice(1);
+  el.appendChild(document.createTextNode((cur&&!/\n$/.test(el.innerText)?" ":"")+txt));syncDay(el);
+}
 function syncDay(el){const d=dayObj(el.dataset.dday,true);d.html=cleanNote(el.innerHTML);d.text=el.innerText.trim();d.at=Date.now();if(el.dataset.dday===todayStr()&&d.text.length>=20)sysHook("diary");change()}
 function applyDFmt(cmd,val){
   const el=$(".dtext");if(!el)return;const sel=getSelection();
@@ -2077,7 +2284,7 @@ function saveDrawn(){
 }
 
 /* ---------- свои вкладки и категории ---------- */
-const MOVABLE_BASE=["sites","sheets","asr","learn","apps","refs","scripts"];
+const MOVABLE_BASE=["sites","sheets","asr","learn","apps","scripts"];
 const isMovable=id=>MOVABLE_BASE.includes(id)||!!SEC[id]?.tab;
 const moveTargets=()=>SECTIONS.filter(x=>typeof x==="object"&&isMovable(x.id)&&!(x.hideEmpty&&!state.items.some(i=>i.sec===x.id)));
 function quickNewTab(name){
@@ -2163,13 +2370,16 @@ function openItem(it){
   let h=`<h2>${isNew?"Новая запись":"Изменить"}: ${esc(s.title)}</h2>
   <label class="f">Ссылка<input id="f-url" value="${esc(it.url||"")}" placeholder="https://..." inputmode="url"></label>
   <label class="f">Название<input id="f-name" value="${esc(it.name||"")}" placeholder="Подставится из ссылки, если оставить пустым"></label>`;
-  if(s.engines||s.env||s.status){h+='<div class="frow">';
+  if(s.engines||s.env||s.status||s.wf){h+='<div class="frow">';
+    if(s.wf)h+=`<label class="f">Цифра / пометка<input id="f-wf" maxlength="12" value="${esc(it.wf||"4")}" placeholder="4"></label>`;
     if(s.engines)h+=`<label class="f">Движок<div class="seg" data-seg="engine">${s.engines.map(e=>`<button type="button" data-v="${e}" class="${(it.engine||"")===e?"on":""}">${e||"Общая"}</button>`).join("")}</div></label>`;
     if(s.env)h+=`<label class="f">Среда<div class="seg" data-seg="env">${(s.env===true?[]:[["","—"]]).concat([["prod","Прод"],["test","Тест"]]).map(([v,l])=>`<button type="button" data-v="${v}" class="${it.env===v?"on":""}">${l}</button>`).join("")}</div></label>`;
     if(s.status)h+=`<label class="f">Статус<div class="seg" data-seg="status">${[["ok","Работает"],["old","Старый"]].map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.status||"ok")===v?"on":""}">${l}</button>`).join("")}</div></label>`;
     h+='</div>'}
   if(s.stack)h+=`<label class="f">Голос бота<div class="seg" data-seg="gender">${[["","Не указан"],["m","♂ Мужской"],["f","♀ Женский"]].map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.gender||"")===v?"on":""}">${l}</button>`).join("")}</div></label>${multiStack("asr",it.asr)}${multiStack("tts",it.tts)}${multiStack("llm",it.llm)}`;
-  if(s.progress)h+=`<div class="frow"><label class="f">Пройдено<input id="f-done" type="number" min="0" inputmode="numeric" value="${esc(it.done??"")}" placeholder="5"></label><label class="f">Всего<input id="f-total" type="number" min="0" inputmode="numeric" value="${esc(it.total??"")}" placeholder="12"></label><label class="f">Чего<input id="f-unit" value="${esc(it.unit||"уроков")}" placeholder="уроков"></label></div>`;
+  if(s.progress)h+=`<label class="f">Что это<div class="seg" data-seg="lk">${[["","Обучалка"],["ref","Справочник"]].map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.lk||(isNew&&lrnFilter==="ref"?"ref":""))===v?"on":""}">${l}</button>`).join("")}</div></label>`;
+  if(s.creds)h+=`<div class="frow"><label class="f">Логин<input id="f-login" value="${esc(it.login||"")}" autocomplete="off" placeholder="если есть"></label><label class="f">Пароль<span class="pwfield"><input id="f-pw" type="password" value="${esc(it.pw||"")}" autocomplete="new-password" placeholder="если есть"><button type="button" class="ib" data-act="pwpeek" title="Показать / скрыть">${I.eye}</button></span></label></div>`;
+  if(s.progress)h+=`<div class="frow" id="f-progrow" ${(it.lk||(isNew&&lrnFilter==="ref"?"ref":""))==="ref"?"hidden":""}><label class="f">Пройдено<input id="f-done" type="number" min="0" inputmode="numeric" value="${esc(it.done??"")}" placeholder="5"></label><label class="f">Всего<input id="f-total" type="number" min="0" inputmode="numeric" value="${esc(it.total??"")}" placeholder="12"></label><label class="f">Чего<input id="f-unit" value="${esc(it.unit||"уроков")}" placeholder="уроков"></label></div>`;
   if(s.speech)h+=`<label class="f">Тип<div class="seg" data-seg="stype">${STYPES.map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.stype||(spFilter!=="all"?spFilter:"asr"))===v?"on":""}">${l}</button>`).join("")}</div></label>`;
   if(!isNew&&isMovable(secId))h+=`<div class="frow"><label class="f">Вкладка<select id="f-sec">${secOptions(secId,true)}</select></label><div id="f-catwrap">${s.cats?catSelect(s.tab,it.cat||""):""}</div></div>`;
   else if(s.cats)h+=`<div id="f-catwrap">${catSelect(s.tab,it.cat||(isNew&&catFilter!=="all"&&catFilter!=="none"?catFilter:""))}</div>`;
@@ -2194,7 +2404,12 @@ document.addEventListener("click",async e=>{
   if(e.target.classList?.contains("navback")){document.body.classList.remove("navopen");return}
   if(!e.target.closest("button")){const kc=e.target.closest(".kcard");if(kc){openTask(state.tasks.find(x=>x.id===kc.dataset.tid));return}}
   const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.pd!==undefined){pinPress(d.pd);return}
   if(d.go){document.body.classList.remove("navopen");if(dView==="day"&&dDay)cleanupDay(dDay);dView="month";selStk=-1;trashKind="all";spFilter="all";cur=d.go;query="";catFilter="all";selMode=false;selected.clear();engFilter="all";envFilter="all";taskProj="all";jProj="all";jType="all";render();scrollTo(0,0);return}
+  if(d.wf){const it=state.items.find(i=>i.id===d.wf);if(it){const v=prompt("Цифра или короткая пометка (до 12 знаков):",it.wf||"4");if(v!==null){it.wf=v.trim().slice(0,12)||"4";change();render()}}return}
+  if(d.apeek){const k="a:"+d.apeek;if(shown.has(k))shown.delete(k);else{shown.add(k);setTimeout(()=>{if(shown.delete(k)&&state)render()},20000)}render();return}
+  if(d.acopy){copy(state.items.find(i=>i.id===d.acopy)?.pw||"");return}
+  if(t.closest('[data-seg="lk"]')&&d.v!==undefined){t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));const r=$("#f-progrow");if(r)r.hidden=d.v==="ref";return}
   if(d.eng){engFilter=d.eng;render();return}
   if(d.gen){genFilter=d.gen;render();return}
   if(d.envf){envFilter=d.envf;render();return}
@@ -2205,7 +2420,7 @@ document.addEventListener("click",async e=>{
   if(d.systab){sysTab=d.systab;render();return}
   if(d.cslot){charSlot=charSlot===d.cslot&&d.cslot!=="all"?"all":d.cslot;render();return}
   if(d.equip){const z=state.sys,x=ITEMS[d.equip];if(x){z.eq[x.s]=z.eq[x.s]===d.equip?undefined:d.equip;if(!z.eq[x.s])delete z.eq[x.s];z.newItems=(z.newItems||[]).filter(i=>i!==d.equip);change();render()}return}
-  if(d.lk){const[k,v]=d.lk.split("|");dlgCtx.L[k]=v;drawLook();return}
+  if(d.lk){const[k,v]=d.lk.split("|");dlgCtx.L[k]=v;if(k==="outfit"&&OUTFITS[v]){dlgCtx.L.c1=OUTFITS[v].c1;dlgCtx.L.c2=OUTFITS[v].c2}drawLook();return}
   if(d.qdo){toggleQuest(d.qdo);return}
   if(d.deck){deckAct(d.deck==="yes");return}
   if(d.qback){const z=state.sys,q=z.quests.find(x=>x.id===d.qback);if(q){z.quests=z.quests.filter(x=>x.id!==q.id);z.skipped=z.skipped.filter(p=>p!==q.pid);if(z.daily?.ids)z.daily.ids=z.daily.ids.filter(i=>i!==q.id);change();render();toast("Вернула в колоду: «"+q.title+"»")}return}
@@ -2275,6 +2490,7 @@ document.addEventListener("click",async e=>{
   if(t.closest(".seg")&&d.v!==undefined){t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));return}
   switch(d.act){
     case "save":saveFile();break;
+    case "pwpeek":{const f=$("#f-pw");if(f)f.type=f.type==="password"?"text":"password";break}
     case "trempty":if(confirm(`Удалить из корзины всё (${state.trash.length}) навсегда? Это не отменить.`)){state.trash=[];change();render()}break;
     case "menu":document.body.classList.add("navopen");break;
     case "menuclose":document.body.classList.remove("navopen");break;
@@ -2282,6 +2498,7 @@ document.addEventListener("click",async e=>{
     case "hsave":saveHabit();break;
     case "qnew":openQuest();break;
     case "charlook":openLook();break;
+    case "lookrand":lookRandom();break;
     case "looksave":state.sys.look={...dlgCtx.L};change();closeDlg();render();break;
     case "restt":showRest=!showRest;render();break;
     case "qalloff":state.sys.quests.forEach(q=>q.active=false);state.sys.daily={};change();render();toast("Все задания выключены. Включи нужные переключателем");break;
@@ -2327,8 +2544,8 @@ document.addEventListener("click",async e=>{
     case "gretry":start();break;
     case "gconn":openConn();break;
     case "csave":saveConn();break;
-    case "cforget":if(confirm("Отключить это устройство? Данные на GitHub останутся, но здесь нужно будет заново ввести репозиторий и токен.")){if(dirty&&!confirm("Есть несохранённые изменения. Они пропадут. Продолжить?"))break;localStorage.removeItem(CFG_KEY);localStorage.removeItem(DRAFT_KEY);dirty=false;location.reload()}break;
-    case "greset":if(confirm("Сбросить подключение на этом устройстве? Данные на GitHub не пострадают.")){localStorage.removeItem(CFG_KEY);cfg=null;failCount=0;showSetup()}break;
+    case "cforget":if(confirm("Отключить это устройство? Данные на GitHub останутся, но здесь нужно будет заново ввести репозиторий и токен.")){if(dirty&&!confirm("Есть несохранённые изменения. Они пропадут. Продолжить?"))break;qClear();localStorage.removeItem(CFG_KEY);localStorage.removeItem(DRAFT_KEY);dirty=false;location.reload()}break;
+    case "greset":if(confirm("Сбросить подключение на этом устройстве? Данные на GitHub не пострадают.")){qClear();localStorage.removeItem(CFG_KEY);cfg=null;failCount=0;showSetup()}break;
     case "gnewtoken":newToken();break;
     case "gnewpass":unlockNewPass();break;
     case "cpopen":openChangePass();break;
@@ -2336,6 +2553,12 @@ document.addEventListener("click",async e=>{
     case "vpopen":openVaultPass();break;
     case "vpsave":changeVaultPass();break;
     case "gunlock":unlock();break;
+    case "quick":openQuick(null);break;
+    case "qksave":saveQuick();break;
+    case "qkoff":if(confirm("Выключить быстрый вход на этом устройстве? Входить снова мастер-паролем.")){qClear();closeDlg();toast("Быстрый вход выключен")}break;
+    case "qbio":quickBio(false);break;
+    case "gmaster":showUnlock();break;
+    case "dvoice":voiceRec?stopVoice():startVoice();break;
     case "gcreate":createNew();break;
     case "glock":if(dirty&&!confirm("Есть несохранённые изменения. Заблокировать без сохранения?"))break;clearInterval(vaultTimer);dirty=false;dataKey=null;state=null;TOKEN=null;vaultKey=null;vaultItems=null;remoteBlob=null;start();break;
     case "forcesave":closeDlg();saveFile(true);break;
@@ -2360,7 +2583,9 @@ document.addEventListener("click",async e=>{
       const sv=k=>$(`[data-seg="${k}"] .on`)?.dataset.v;const n={...it,name,url,note:$("#f-note").value.trim()};
       const fsec=$("#f-sec");if(fsec&&fsec.value&&fsec.value!=="__newtab"&&fsec.value!==it.sec){n.sec=fsec.value;const fc=$("#f-cat");n.cat=SEC[n.sec]?.tab&&fc&&fc.value!=="__new"?fc.value:"";if(!SEC[n.sec]?.tab)delete n.cat;
         if(isNew){}else{state.items[state.items.findIndex(i=>i.id===it.id)]=n;change();closeDlg();render();toast("Перемещено в «"+SEC[n.sec].title+"»");return}}
-      if(s.progress){const dn=$("#f-done").value,tt=$("#f-total").value;n.done=dn===""?"":Math.max(0,+dn);n.total=tt===""?"":Math.max(0,+tt);n.unit=$("#f-unit").value.trim()||"уроков"}
+      if(s.progress){const dn=$("#f-done").value,tt=$("#f-total").value;n.done=dn===""?"":Math.max(0,+dn);n.total=tt===""?"":Math.max(0,+tt);n.unit=$("#f-unit").value.trim()||"уроков";if(sv("lk")==="ref")n.lk="ref";else delete n.lk}
+      if(s.wf){n.wf=$("#f-wf").value.trim()||"4";n.engine="4"}
+      if(s.creds){n.login=$("#f-login").value.trim();n.pw=$("#f-pw").value;if(!n.login)delete n.login;if(!n.pw)delete n.pw}
       if(s.speech)n.stype=sv("stype")||"asr";
       if(s.cats)n.cat=$("#f-cat")&&$("#f-cat").value!=="__new"?$("#f-cat").value:"";if(s.engines)n.engine=sv("engine")??"";if(s.env)n.env=sv("env")||"";if(s.status)n.status=sv("status");
       if(s.stack){n.gender=sv("gender")||"";for(const k of ["asr","tts","llm"])n[k]=[...document.querySelectorAll(`[data-multi="${k}"] .mopt.on`)].map(b=>b.dataset.mv)}
@@ -2377,10 +2602,11 @@ document.addEventListener("click",async e=>{
       await sealVault();closeDlg();render();break}
     case "vdel":if(confirm("Удалить пароль?")){vaultItems=vaultItems.filter(x=>x.id!==dlgCtx.v.id);await sealVault();closeDlg();render()}break;
     case "import":$("#importFile").click();break;
-    case "exportjson":{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"}));a.download=`spravochnik-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();break}
+    case "exportjson":{if(state.items.some(i=>i.pw)&&!confirm("В копии .json пароли приложений будут видны открытым текстом (раздел «Пароли» останется зашифрованным). Скачать?"))break;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"}));a.download=`spravochnik-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();break}
   }
 });
 document.addEventListener("change",async e=>{const s=e.target;
+  if(s.dataset?.lkc&&dlgCtx?.kind==="look"){dlgCtx.L[s.dataset.lkc]=s.value;drawLook();return}
   if(s.dataset?.qtoggle){const q=state.sys.quests.find(x=>x.id===s.dataset.qtoggle);if(q){q.active=s.checked;if(!q.active&&state.sys.daily?.ids?.includes(q.id)&&!qDoneToday(q))state.sys.daily={};change();render()}return}
   if(s.dataset?.bmf!==undefined){dlgCtx.folders[+s.dataset.bmf].on=s.checked;return}
   if(s.id==="bm-target"){if($("#bm-newname"))dlgCtx.newName=$("#bm-newname").value;dlgCtx.target=s.value;drawBm();return}
@@ -2399,13 +2625,15 @@ document.addEventListener("change",async e=>{const s=e.target;
   if(s.id==="pd-link"&&s.value){const doc=state.docs.find(x=>x.id===s.value);if(doc){doc.projects.push(dlgCtx.pid);change();openProjDocs(dlgCtx.pid);render();toast("Привязано")}return}
   if(s.id==="txtFile"){const f=s.files[0];if(f){const txt=await f.text();const ta=$("#d-text");if(ta&&!ta.readOnly){if(!ta.value||confirm("Заменить текст в редакторе содержимым файла?")){ta.value=txt;docInfo()}if(!$("#d-title").value.trim())$("#d-title").value=f.name.replace(/\.[^.]+$/,"")}}s.value="";return}if(s.dataset?.stack&&s.value==="__new"){const k=s.dataset.stack,v=(prompt(`Новый ${k.toUpperCase()}:`)||"").trim();
   if(v){if(!state.lists[k].includes(v)){state.lists[k].push(v);change()}const o=document.createElement("option");o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v}else s.value=""}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){query=e.target.value.trim();render();return}
+document.addEventListener("input",e=>{if(e.target.dataset?.lkc&&dlgCtx?.kind==="look"){dlgCtx.L[e.target.dataset.lkc]=e.target.value;const p=$(".lookprev svg");if(p)p.outerHTML=charSvg(state.sys.eq,dlgCtx.L,"charmid");return}
+  if(e.target.id==="q"){query=e.target.value.trim();render();return}
   if(e.target.id==="d-text"){docInfo();return}
   const ce=e.target.closest?.(".stext");if(ce){noteSync(ce);return}
   const de=e.target.closest?.(".dtext");if(de){syncDay(de);return}
   if(e.target.id==="d-line"){const o=dayObj(dDay,true);o.line=e.target.value;o.at=Date.now();change();return}
   const nid=e.target.dataset?.note;if(nid){const n=state.notes.find(x=>x.id===nid);if(n){n.text=e.target.value;n.at=Date.now();change()}}});
 document.addEventListener("keydown",e=>{
+  if(document.body.classList.contains("gated")&&$(".pinpad")){if(/^\d$/.test(e.key)){e.preventDefault();pinPress(e.key);return}if(e.key==="Backspace"){e.preventDefault();pinPress("del");return}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"||(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="ы"){e.preventDefault();if(dlgCtx?.kind==="doc"){saveDoc()}saveFile();return}
   if(e.key==="Tab"&&e.target.id==="d-text"&&!e.target.readOnly){e.preventDefault();const t=e.target,a=t.selectionStart;t.setRangeText("  ",a,t.selectionEnd,"end");docInfo();return}
   if(e.key==="Enter"){const id=e.target.id;
