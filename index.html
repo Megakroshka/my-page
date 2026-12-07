@@ -144,6 +144,7 @@ h1{font-family:var(--hfont);font-weight:600;font-size:clamp(22px,3.4vw,32px);lin
 .tag.wftag{width:auto;min-width:34px;max-width:96px;padding:0 7px;border:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 .tag.wftag:hover{filter:brightness(1.15)}
 .pwfield{display:flex;gap:6px;align-items:center}.pwfield input{flex:1;min-width:0}
+.pwhint{font-size:12.5px;color:var(--soft);margin:-4px 0 12px;line-height:1.4}
 .t4{background:color-mix(in srgb,var(--e4) 16%,transparent);color:var(--e4)}
 .t3{background:color-mix(in srgb,var(--e3) 18%,transparent);color:var(--e3)}
 .t2{background:color-mix(in srgb,var(--e2) 18%,transparent);color:var(--e2)}
@@ -657,16 +658,16 @@ const BASE_SECTIONS = [
   {id:"fav",title:"Избранное",sub:"Всё, что отмечено звёздочкой, из всех разделов."},
   {id:"system",title:"Система",sub:"Уровни, задания и достижения."},
   "sep",
-  {id:"sites",title:"Сайты движков",sub:"Админки и сайты движков 4 и 2.",engines:["4","2"],status:true,groupBy:"engine"},
+  {id:"sites",title:"Сайты движков",sub:"Админки и сайты движков 4 и 2. Логин и пароль под глазиком.",engines:["4","2"],status:true,groupBy:"engine",creds:true},
   {id:"projects",title:"Проекты",sub:"Проекты движка 4: прод и тест, какие ASR, TTS и LLM подключены. Цифру в квадратике можно менять: нажми на неё.",wf:true,env:true,stack:true,groupBy:"env"},
   {id:"diary",title:"Дневник",sub:"Как прошёл день: настроение, пара строк, рисунки и стикеры."},
   {id:"sheets",title:"Google-таблицы",sub:"Ссылки на Google-таблицы."},
   "sep",
   {id:"notes",title:"Заметки",sub:"Быстрые записки для себя. Пиши прямо на стикере."},
   {id:"habits",title:"Привычки и цели",sub:"Отмечай дни галочками. Огонёк — сколько дней подряд."},
-  {id:"asr",title:"ASR / TTS",sub:"Распознавание и синтез речи: сервисы, голоса, демо. Внизу — списки ASR, TTS и LLM для проектов.",speech:true},
-  {id:"learn",title:"Справочники и обучалки",sub:"Справочная информация, курсы, гайды, видео. У обучалок отмечай, сколько прошла.",progress:true},
-  {id:"apps",title:"Приложения",sub:"Программы, где их взять, логин и пароль под глазиком.",creds:true},
+  {id:"asr",title:"ASR / TTS",sub:"Распознавание и синтез речи: сервисы, голоса, демо. Внизу — списки ASR, TTS и LLM для проектов.",speech:true,creds:true},
+  {id:"learn",title:"Справочники и обучалки",sub:"Справочная информация, курсы, гайды, видео. У обучалок отмечай, сколько прошла.",progress:true,creds:true},
+  {id:"apps",title:"Приложения",sub:"Программы, где их взять. Логин и пароль под глазиком, сам пароль хранится в разделе «Пароли».",creds:true},
   "customtabs",
   {id:"kb",title:"База знаний",sub:"Промпты и большие тексты. Хранятся версии, можно привязать к проектам."},
   {id:"scripts",title:"Скрипты (архив)",sub:"Старый раздел. Показывается, пока здесь есть записи.",engines:["","4","2"],env:"opt",groupBy:"engine",hideEmpty:true},
@@ -1140,6 +1141,7 @@ const vaultPct=()=>Math.min(100,leftMs()/(VAULT_SECONDS*1000)*100);
 function startVaultTimer(){vaultUntil=Date.now()+VAULT_SECONDS*1000;clearInterval(vaultTimer);vaultTimer=setInterval(vaultTick,250)}
 function vaultTick(){
   if(!vaultItems){clearInterval(vaultTimer);return}
+  if(dlgCtx?.kind==="item"&&document.querySelector("#f-pw:not([data-legacy])")&&leftMs()<15000)vaultUntil=Date.now()+15000;
   if(leftMs()<=0){lockVault(true);return}
   const t=fmtLeft(),warn=leftMs()<=10000;
   document.querySelectorAll(".vtimer").forEach(e=>{e.textContent=t;e.classList.toggle("warn",warn)});
@@ -1162,6 +1164,24 @@ async function deriveKey(p,salt){const base=await crypto.subtle.importKey("raw",
 async function sealVault(){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},vaultKey,enc.encode(JSON.stringify(vaultItems)));state.vault={salt:state.vault.salt,iv:b64(iv),ct:b64(ct)};change()}
 async function createVault(p){const salt=crypto.getRandomValues(new Uint8Array(16));state.vault={salt:b64(salt)};vaultKey=await deriveKey(p,salt);vaultItems=[];await sealVault()}
 async function openVault(p){const k=await deriveKey(p,ub64(state.vault.salt));const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(state.vault.iv)},k,ub64(state.vault.ct));vaultKey=k;vaultItems=JSON.parse(dec.decode(pt))}
+/* пароль в записи (сайты, ASR, справочники, приложения): сам пароль живёт в «Пароли» (vaultItems), в записи — ссылка vid.
+   Старое поле it.pw (открытым текстом) переезжает в «Пароли» при первом открытии раздела. */
+const hasPw=it=>!!(it&&(it.vid||it.pw));
+const vOf=it=>it&&it.vid&&vaultItems?vaultItems.find(v=>v.id===it.vid)||null:null;
+const itemPw=it=>{const v=vOf(it);return v?v.password||"":it.pw||""};
+const pwVisible=it=>shown.has("a:"+it.id)&&(!!vaultItems||!state.vault);
+const vLinks=v=>{const l=state.items.filter(i=>i.vid===v.id);return l.length?`<span>🔗 ${l.map(i=>esc(i.name)).join(", ")}</span>`:""};
+async function migratePw(){if(!vaultItems)return 0;let n=0;
+  for(const it of state.items){if(!it.pw)continue;
+    let v=vaultItems.find(x=>x.password===it.pw&&(x.login||"")===(it.login||""));
+    if(!v){v={id:uid(),where:it.name||"Без названия",url:it.url||"",login:it.login||"",password:it.pw,note:""};vaultItems.push(v)}
+    it.vid=v.id;delete it.pw;n++}
+  if(n)await sealVault();return n}
+async function vaultUnlock(p){await openVault(p);startVaultTimer();const n=await migratePw();if(n)toast(`Пароли из записей (${n}) перенесены в «Пароли»`)}
+function needVault(fn){if(vaultItems||!state.vault){fn();return}
+  showDlg(`<h2>Мастер-пароль</h2><p class="pwhint">Пароль от раздела «Пароли». Откроется на ${VAULT_SECONDS} секунд.</p>
+  <label class="f">Мастер-пароль<input id="va-p" type="password" autocomplete="current-password"></label>
+  <div class="dlgfoot"><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="vask">Открыть</button></div></div>`,{kind:"vask",fn})}
 
 /* ---------- графика ---------- */
 const I={
@@ -1209,14 +1229,14 @@ function rowHtml(it,showSec){
   const nm=url?`<a class="name" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.name||autoName(url))}</a>`:`<span class="name">${esc(it.name)}</span>`;
   const meta=[];if(showSec)meta.push(esc(s.title));
   const prog=s.progress&&it.lk!=="ref"?progHtml(it):"";
-  if(s.creds&&(it.login||it.pw)){if(it.login)meta.push(`👤 ${esc(it.login)}`);if(it.pw)meta.push(`<span class="pw">${shown.has("a:"+it.id)?esc(it.pw):"••••••••"}</span>`)}
+  if(s.creds&&(it.login||hasPw(it))){if(it.login)meta.push(`👤 ${esc(it.login)}`);if(hasPw(it))meta.push(`<span class="pw">${pwVisible(it)?esc(itemPw(it)):"••••••••"}</span>`)}
   if(s.speech&&it.stype)meta.push(`<span class="pchip">${stLabel(it.stype)}</span>`);
   if(it.env&&s.env)meta.push(`<span class="env ${it.env}">${it.env==="prod"?"Прод":"Тест"}</span>`);if(it.gender)meta.push(genPill(it.gender));
   if(url)meta.push(`<span class="dom">${esc(domainOf(url))}</span>`);
   if(it.note)meta.push(esc(it.note));if(it.status==="old")meta.push("старый");
   const selBox=selMode&&!showSec&&isMovable(it.sec)?`<input type="checkbox" class="selbox" data-selid="${it.id}" ${selected.has(it.id)?"checked":""}>`:"";
   return `<div class="row ${it.status==="old"?"old":""} ${it.pinned?"pinned":""} ${selBox?"selrow":""}">${selBox}${tag}<div style="min-width:0">${nm}${it.pinned?`<span class="mark" title="Закреплено">${ico("pin",14)}</span>`:""}<div class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>${s.stack?stackPills(it):""}${prog}</div>
-  <div class="acts">${s.id==="projects"?(()=>{const n=state.docs.filter(d=>d.projects.includes(it.id)).length;return `<button class="ib docs ${n?"has":""}" title="Документы проекта" data-pdocs="${it.id}">${ico("kb",16)}${n?`<small>${n}</small>`:""}</button>`})():""}${s.creds&&it.pw?`<button class="ib" title="${shown.has("a:"+it.id)?"Скрыть пароль":"Показать пароль"}" data-apeek="${it.id}">${I.eye}</button>${it.login?`<button class="ib" title="Скопировать логин" data-copy="${esc(it.login)}">${I.user}</button>`:""}<button class="ib" title="Скопировать пароль" data-acopy="${it.id}">${I.key}</button>`:""}<button class="ib star ${it.starred?"on":""}" title="${it.starred?"Убрать из избранного":"В избранное"}" data-star="${it.id}">${ico("fav",17)}</button><button class="ib pin ${it.pinned?"on":""}" title="${it.pinned?"Открепить":"Закрепить сверху"}" data-pin="${it.id}">${ico("pin",17)}</button>${url?`<button class="ib" title="Скопировать ссылку" data-copy="${esc(url)}">${I.copy}</button>`:""}<button class="ib" title="Изменить" data-edit="${it.id}">${I.edit}</button></div></div>`;
+  <div class="acts">${s.id==="projects"?(()=>{const n=state.docs.filter(d=>d.projects.includes(it.id)).length;return `<button class="ib docs ${n?"has":""}" title="Документы проекта" data-pdocs="${it.id}">${ico("kb",16)}${n?`<small>${n}</small>`:""}</button>`})():""}${s.creds&&hasPw(it)?`<button class="ib" title="${pwVisible(it)?"Скрыть пароль":"Показать пароль"}" data-apeek="${it.id}">${I.eye}</button>`:""}${s.creds&&it.login?`<button class="ib" title="Скопировать логин" data-copy="${esc(it.login)}">${I.user}</button>`:""}${s.creds&&hasPw(it)?`<button class="ib" title="Скопировать пароль" data-acopy="${it.id}">${I.key}</button>`:""}<button class="ib star ${it.starred?"on":""}" title="${it.starred?"Убрать из избранного":"В избранное"}" data-star="${it.id}">${ico("fav",17)}</button><button class="ib pin ${it.pinned?"on":""}" title="${it.pinned?"Открепить":"Закрепить сверху"}" data-pin="${it.id}">${ico("pin",17)}</button>${url?`<button class="ib" title="Скопировать ссылку" data-copy="${esc(url)}">${I.copy}</button>`:""}<button class="ib" title="Изменить" data-edit="${it.id}">${I.edit}</button></div></div>`;
 }
 function topBar(){
   const canAdd=!query&&cur!=="system"&&cur!=="trash"&&cur!=="lists"&&cur!=="notes"&&cur!=="fav"&&(cur!=="vault"||vaultItems);
@@ -1318,8 +1338,8 @@ function vaultRow(v){
   const vis=shown.has(v.id),url=safeUrl(v.url);
   const nm=url?`<a class="name" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(v.where)}</a>`:`<span class="name">${esc(v.where)}</span>`;
   return `<div class="row"><div class="tag t0">${ico("vault",16)}</div><div style="min-width:0">${nm}
-  <div class="meta"><span>${esc(v.login||"без логина")}</span><span class="pw">${vis?esc(v.password):"••••••••"}</span>${v.note?`<span>${esc(v.note)}</span>`:""}</div></div>
-  <div class="acts"><button class="ib" title="${vis?"Скрыть":"Показать"}" data-show="${v.id}">${I.eye}</button><button class="ib" title="Скопировать логин" data-copy="${esc(v.login||"")}">${I.user}</button><button class="ib" title="Скопировать пароль" data-copypw="${v.id}">${I.copy}</button><button class="ib" title="Изменить" data-vedit="${v.id}">${I.edit}</button></div></div>`;
+  <div class="meta"><span>${esc(v.login||"без логина")}</span><span class="pw">${vis?esc(v.password):"••••••••"}</span>${v.old?`<span>старый: <span class="pw">${vis?esc(v.old):"••••"}</span></span>`:""}${vLinks(v)}${v.note?`<span>${esc(v.note)}</span>`:""}</div></div>
+  <div class="acts"><button class="ib" title="${vis?"Скрыть":"Показать"}" data-show="${v.id}">${I.eye}</button><button class="ib" title="Скопировать логин" data-copy="${esc(v.login||"")}">${I.user}</button><button class="ib" title="Скопировать пароль" data-copypw="${v.id}">${I.copy}</button>${v.old?`<button class="ib" title="Скопировать старый пароль" data-copyold="${v.id}">${I.key}</button>`:""}<button class="ib" title="Изменить" data-vedit="${v.id}">${I.edit}</button></div></div>`;
 }
 function renderVault(){
   const s=SEC.vault;let h=hero("vault",s.title,s.sub);
@@ -2364,6 +2384,15 @@ function multiStack(k,vals){vals=arr(vals);const all=[...new Set([...state.lists
   <div class="madd"><input placeholder="Новый ${k.toUpperCase()}" data-maddin="${k}"><button type="button" data-madd="${k}">Добавить</button></div></div>`}
 function selectStack(k,val){const o=state.lists[k],all=val&&!o.includes(val)?[...o,val]:o;
   return `<label class="f">${k.toUpperCase()}<select id="f-${k}" data-stack="${k}"><option value="">—</option>${all.map(x=>`<option ${x===val?"selected":""}>${esc(x)}</option>`).join("")}<option value="__new">+ добавить новый…</option></select></label>`}
+function pwBlock(it){
+  const login=`<label class="f">Логин<input id="f-login" value="${esc(it.login||"")}" autocomplete="off" placeholder="если есть"></label>`;
+  const eye=`<button type="button" class="ib" data-act="pwpeek" title="Показать / скрыть">${I.eye}</button>`;
+  if(!state.vault)return `<div class="frow">${login}<label class="f">Пароль<span class="pwfield"><input id="f-pw" data-legacy="1" type="password" value="${esc(it.pw||"")}" autocomplete="new-password" placeholder="если есть">${eye}</span></label></div><p class="pwhint">Чтобы пароль был под мастер-паролем и виден в разделе «Пароли», создай там мастер-пароль.</p>`;
+  if(!vaultItems)return `<div class="frow">${login}<label class="f">Пароль ${hasPw(it)?"🔒 есть, скрыт":"🔒"}<span class="pwfield"><input id="f-vm" type="password" autocomplete="current-password" placeholder="мастер-пароль"><button type="button" class="btn" data-act="fpwopen">Открыть</button></span></label></div><p class="pwhint">Чтобы увидеть, добавить или поменять пароль, введи мастер-пароль от раздела «Пароли».</p>`;
+  const v=vOf(it),others=vaultItems.filter(x=>x.id!==it.vid).sort((a,b)=>(a.where||"").localeCompare(b.where||"","ru"));
+  return `<div class="frow">${login}<label class="f">Пароль<span class="pwfield"><input id="f-pw" type="password" value="${esc(v?v.password||"":"")}" autocomplete="new-password" placeholder="если есть">${eye}</span></label></div>
+  ${others.length?`<label class="f">Запись в «Пароли»<select id="f-vid"><option value="${esc(v?v.id:"")}">${v?"Эта: "+esc(v.where||"без названия"):"Новая (создастся сама)"}</option>${others.map(x=>`<option value="${esc(x.id)}">Взять: ${esc(x.where||"без названия")}${x.login?" · "+esc(x.login):""}</option>`).join("")}</select></label>`:""}
+  <p class="pwhint">Пароль хранится в разделе «Пароли» и меняется там и здесь сразу. Прежний пароль сохранится там как «старый».</p>`}
 function openItem(it){
   const isNew=!it,secId=it?it.sec:cur,s=SEC[secId];
   it=it||{sec:secId,engine:s.engines?(engFilter!=="all"&&s.engines.includes(engFilter)?engFilter:s.engines[0]):"",...(s.env?{env:envFilter!=="all"?envFilter:(s.env===true?"prod":"")}:{}),...(s.status?{status:"ok"}:{})};
@@ -2378,7 +2407,7 @@ function openItem(it){
     h+='</div>'}
   if(s.stack)h+=`<label class="f">Голос бота<div class="seg" data-seg="gender">${[["","Не указан"],["m","♂ Мужской"],["f","♀ Женский"]].map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.gender||"")===v?"on":""}">${l}</button>`).join("")}</div></label>${multiStack("asr",it.asr)}${multiStack("tts",it.tts)}${multiStack("llm",it.llm)}`;
   if(s.progress)h+=`<label class="f">Что это<div class="seg" data-seg="lk">${[["","Обучалка"],["ref","Справочник"]].map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.lk||(isNew&&lrnFilter==="ref"?"ref":""))===v?"on":""}">${l}</button>`).join("")}</div></label>`;
-  if(s.creds)h+=`<div class="frow"><label class="f">Логин<input id="f-login" value="${esc(it.login||"")}" autocomplete="off" placeholder="если есть"></label><label class="f">Пароль<span class="pwfield"><input id="f-pw" type="password" value="${esc(it.pw||"")}" autocomplete="new-password" placeholder="если есть"><button type="button" class="ib" data-act="pwpeek" title="Показать / скрыть">${I.eye}</button></span></label></div>`;
+  if(s.creds)h+=`<div id="f-pwwrap">${pwBlock(it)}</div>`;
   if(s.progress)h+=`<div class="frow" id="f-progrow" ${(it.lk||(isNew&&lrnFilter==="ref"?"ref":""))==="ref"?"hidden":""}><label class="f">Пройдено<input id="f-done" type="number" min="0" inputmode="numeric" value="${esc(it.done??"")}" placeholder="5"></label><label class="f">Всего<input id="f-total" type="number" min="0" inputmode="numeric" value="${esc(it.total??"")}" placeholder="12"></label><label class="f">Чего<input id="f-unit" value="${esc(it.unit||"уроков")}" placeholder="уроков"></label></div>`;
   if(s.speech)h+=`<label class="f">Тип<div class="seg" data-seg="stype">${STYPES.map(([v,l])=>`<button type="button" data-v="${v}" class="${(it.stype||(spFilter!=="all"?spFilter:"asr"))===v?"on":""}">${l}</button>`).join("")}</div></label>`;
   if(!isNew&&isMovable(secId))h+=`<div class="frow"><label class="f">Вкладка<select id="f-sec">${secOptions(secId,true)}</select></label><div id="f-catwrap">${s.cats?catSelect(s.tab,it.cat||""):""}</div></div>`;
@@ -2391,7 +2420,9 @@ function openVaultItem(v){const isNew=!v;v=v||{};
   showDlg(`<h2>${isNew?"Новый пароль":"Изменить пароль"}</h2>
   <label class="f">Где (сайт, движок, сервис)<input id="v-where" value="${esc(v.where||"")}" placeholder="Движок 4, админка"></label>
   <label class="f">Ссылка<input id="v-url" value="${esc(v.url||"")}" placeholder="https://..."></label>
-  <div class="frow"><label class="f">Логин<input id="v-login" value="${esc(v.login||"")}" autocomplete="off"></label><label class="f">Пароль<input id="v-pass" value="${esc(v.password||"")}" autocomplete="off"></label></div>
+  <div class="frow"><label class="f">Логин<input id="v-login" value="${esc(v.login||"")}" autocomplete="off"></label><label class="f">Пароль (основной, новый)<input id="v-pass" value="${esc(v.password||"")}" autocomplete="off"></label></div>
+  <label class="f">Старый пароль<input id="v-old" value="${esc(v.old||"")}" autocomplete="off" placeholder="сохранится сам, когда поменяешь основной"></label>
+  ${(()=>{const l=isNew?[]:state.items.filter(i=>i.vid===v.id);return l.length?`<p class="pwhint">Привязан к: ${l.map(i=>esc(i.name)+" ("+esc(SEC[i.sec]?.title||"")+")").join(", ")}. Изменения видны там сразу.</p>`:""})()}
   <label class="f">Заметка<textarea id="v-note">${esc(v.note||"")}</textarea></label>
   <div class="dlgfoot">${isNew?"":`<button class="btn danger" data-act="vdel">Удалить</button>`}<div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="vsave">Готово</button></div></div>`,{kind:"vault",v,isNew})}
 let dlgCtx=null;
@@ -2407,8 +2438,10 @@ document.addEventListener("click",async e=>{
   if(d.pd!==undefined){pinPress(d.pd);return}
   if(d.go){document.body.classList.remove("navopen");if(dView==="day"&&dDay)cleanupDay(dDay);dView="month";selStk=-1;trashKind="all";spFilter="all";cur=d.go;query="";catFilter="all";selMode=false;selected.clear();engFilter="all";envFilter="all";taskProj="all";jProj="all";jType="all";render();scrollTo(0,0);return}
   if(d.wf){const it=state.items.find(i=>i.id===d.wf);if(it){const v=prompt("Цифра или короткая пометка (до 12 знаков):",it.wf||"4");if(v!==null){it.wf=v.trim().slice(0,12)||"4";change();render()}}return}
-  if(d.apeek){const k="a:"+d.apeek;if(shown.has(k))shown.delete(k);else{shown.add(k);setTimeout(()=>{if(shown.delete(k)&&state)render()},20000)}render();return}
-  if(d.acopy){copy(state.items.find(i=>i.id===d.acopy)?.pw||"");return}
+  if(d.apeek){const it=state.items.find(i=>i.id===d.apeek);if(!it)return;const k="a:"+it.id;
+    if(shown.has(k)&&pwVisible(it)){shown.delete(k);render();return}
+    needVault(()=>{shown.add(k);setTimeout(()=>{if(shown.delete(k)&&state)render()},20000);render()});return}
+  if(d.acopy){const it=state.items.find(i=>i.id===d.acopy);if(!it)return;needVault(()=>{const p=itemPw(it);if(!p){toast("Пароль не найден в «Пароли»");return}copy(p)});return}
   if(t.closest('[data-seg="lk"]')&&d.v!==undefined){t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));const r=$("#f-progrow");if(r)r.hidden=d.v==="ref";return}
   if(d.eng){engFilter=d.eng;render();return}
   if(d.gen){genFilter=d.gen;render();return}
@@ -2483,6 +2516,7 @@ document.addEventListener("click",async e=>{
   if(d.edit){openItem(state.items.find(i=>i.id===d.edit));return}
   if(d.show){shown.has(d.show)?shown.delete(d.show):shown.add(d.show);render();return}
   if(d.copypw){copy(vaultItems.find(x=>x.id===d.copypw)?.password||"");return}
+  if(d.copyold){copy(vaultItems.find(x=>x.id===d.copyold)?.old||"");return}
   if(d.vedit){openVaultItem(vaultItems.find(x=>x.id===d.vedit));return}
   if(d.ldel){const[k,i]=d.ldel.split(":");state.lists[k].splice(+i,1);change();render();return}
   if(d.ladd){const v=$("#ladd-"+d.ladd).value.trim();if(v&&!state.lists[d.ladd].includes(v)){state.lists[d.ladd].push(v);change();render();setTimeout(()=>$("#ladd-"+d.ladd)?.focus(),0)}return}
@@ -2490,6 +2524,8 @@ document.addEventListener("click",async e=>{
   if(t.closest(".seg")&&d.v!==undefined){t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));return}
   switch(d.act){
     case "save":saveFile();break;
+    case "vask":{const p=$("#va-p")?.value;if(!p)return;const fn=dlgCtx.fn;try{await vaultUnlock(p)}catch{toast("Неверный мастер-пароль");return}closeDlg();fn();render();break}
+    case "fpwopen":{const p=$("#f-vm")?.value;if(!p)return;try{await vaultUnlock(p)}catch{toast("Неверный мастер-пароль");return}if(dlgCtx?.kind!=="item")break;const lg=$("#f-login").value;$("#f-pwwrap").innerHTML=pwBlock(dlgCtx.it);$("#f-login").value=lg;render();$("#f-pw")?.focus();break}
     case "pwpeek":{const f=$("#f-pw");if(f)f.type=f.type==="password"?"text":"password";break}
     case "trempty":if(confirm(`Удалить из корзины всё (${state.trash.length}) навсегда? Это не отменить.`)){state.trash=[];change();render()}break;
     case "menu":document.body.classList.add("navopen");break;
@@ -2585,27 +2621,42 @@ document.addEventListener("click",async e=>{
         if(isNew){}else{state.items[state.items.findIndex(i=>i.id===it.id)]=n;change();closeDlg();render();toast("Перемещено в «"+SEC[n.sec].title+"»");return}}
       if(s.progress){const dn=$("#f-done").value,tt=$("#f-total").value;n.done=dn===""?"":Math.max(0,+dn);n.total=tt===""?"":Math.max(0,+tt);n.unit=$("#f-unit").value.trim()||"уроков";if(sv("lk")==="ref")n.lk="ref";else delete n.lk}
       if(s.wf){n.wf=$("#f-wf").value.trim()||"4";n.engine="4"}
-      if(s.creds){n.login=$("#f-login").value.trim();n.pw=$("#f-pw").value;if(!n.login)delete n.login;if(!n.pw)delete n.pw}
+      let vChanged=false;
+      if(s.creds){n.login=$("#f-login").value.trim();if(!n.login)delete n.login;const fp=$("#f-pw");
+        if(fp&&fp.dataset.legacy){n.pw=fp.value;if(!n.pw)delete n.pw}
+        else if(fp){if(!vaultItems){toast("Раздел «Пароли» закрылся. Открой его ещё раз");$("#f-pwwrap").innerHTML=pwBlock(it);return}
+          const pw=fp.value,tid=$("#f-vid")?.value??(it.vid||"");let v=tid?vaultItems.find(x=>x.id===tid):null;delete n.pw;
+          if(!pw)delete n.vid;
+          else{if(!v){v={id:uid(),where:name,url,login:n.login||"",password:"",note:""};vaultItems.push(v)}
+            if(pw!==(v.password||"")){if(v.password)v.old=v.password;v.password=pw}
+            if(n.login)v.login=n.login;else if(v.login)n.login=v.login;
+            if(!v.url&&url)v.url=url;
+            state.items.forEach(i=>{if(i.vid===v.id&&i.id!==it.id&&v.login)i.login=v.login});
+            n.vid=v.id;vChanged=true}}}
       if(s.speech)n.stype=sv("stype")||"asr";
       if(s.cats)n.cat=$("#f-cat")&&$("#f-cat").value!=="__new"?$("#f-cat").value:"";if(s.engines)n.engine=sv("engine")??"";if(s.env)n.env=sv("env")||"";if(s.status)n.status=sv("status");
       if(s.stack){n.gender=sv("gender")||"";for(const k of ["asr","tts","llm"])n[k]=[...document.querySelectorAll(`[data-multi="${k}"] .mopt.on`)].map(b=>b.dataset.mv)}
       if(isNew){n.id=uid();state.items.push(n)}else state.items[state.items.findIndex(i=>i.id===it.id)]=n;
+      if(vChanged)await sealVault();
       change();closeDlg();render();break}
     case "del":if(confirm("Удалить запись? Она попадёт в корзину.")){const delId=dlgCtx.it.id;const delIt=state.items.find(i=>i.id===delId);toTrash("item",delIt,trashFrom(delIt),delIt.name,delIt.sec==="projects"?{links:{docs:state.docs.filter(x=>x.projects.includes(delId)).map(x=>x.id),tasks:state.tasks.filter(x=>x.project===delId).map(x=>x.id),journal:state.journal.filter(x=>x.project===delId).map(x=>x.id)}}:null);state.docs.forEach(x=>x.projects=x.projects.filter(p=>p!==delId));state.tasks.forEach(x=>{if(x.project===delId)x.project=""});state.journal.forEach(x=>{if(x.project===delId)x.project=""});state.items=state.items.filter(i=>i.id!==delId);change();closeDlg();render()}break;
-    case "vcreate":{const a=$("#mp1").value,b=$("#mp2").value;if(a.length<4){toast("Минимум 4 символа");return}if(a!==b){toast("Пароли не совпадают");return}await createVault(a);startVaultTimer();render();toast("Хранилище создано. Не забудь нажать «Сохранить»");break}
-    case "vopen":try{await openVault($("#mp").value);startVaultTimer();render()}catch{toast("Неверный мастер-пароль")}break;
+    case "vcreate":{const a=$("#mp1").value,b=$("#mp2").value;if(a.length<4){toast("Минимум 4 символа");return}if(a!==b){toast("Пароли не совпадают");return}await createVault(a);startVaultTimer();await migratePw();render();toast("Хранилище создано. Не забудь нажать «Сохранить»");break}
+    case "vopen":try{await vaultUnlock($("#mp").value);render()}catch{toast("Неверный мастер-пароль")}break;
     case "vlock":lockVault();break;
     case "vextend":vaultUntil=Math.min(vaultUntil+60000,Date.now()+5*60000);vaultTick();toast("+1 минута");break;
     case "vsave":{const{v,isNew}=dlgCtx;const where=$("#v-where").value.trim();if(!where){toast("Укажи, где этот пароль");return}
       const n={...v,where,url:$("#v-url").value.trim(),login:$("#v-login").value,password:$("#v-pass").value,note:$("#v-note").value.trim()};
+      n.old=$("#v-old").value;if(!isNew&&v.password&&n.password!==v.password&&n.old===(v.old||""))n.old=v.password;if(!n.old)delete n.old;
       if(isNew){n.id=uid();vaultItems.push(n)}else vaultItems[vaultItems.findIndex(x=>x.id===v.id)]=n;
+      state.items.forEach(i=>{if(i.vid===n.id){const lg=(n.login||"").trim();if(lg)i.login=lg;else delete i.login}});
       await sealVault();closeDlg();render();break}
-    case "vdel":if(confirm("Удалить пароль?")){vaultItems=vaultItems.filter(x=>x.id!==dlgCtx.v.id);await sealVault();closeDlg();render()}break;
+    case "vdel":if(confirm(state.items.some(i=>i.vid===dlgCtx.v.id)?"Удалить пароль? Из привязанных записей он тоже пропадёт.":"Удалить пароль?")){state.items.forEach(i=>{if(i.vid===dlgCtx.v.id)delete i.vid});vaultItems=vaultItems.filter(x=>x.id!==dlgCtx.v.id);await sealVault();closeDlg();render()}break;
     case "import":$("#importFile").click();break;
     case "exportjson":{if(state.items.some(i=>i.pw)&&!confirm("В копии .json пароли приложений будут видны открытым текстом (раздел «Пароли» останется зашифрованным). Скачать?"))break;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"}));a.download=`spravochnik-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();break}
   }
 });
 document.addEventListener("change",async e=>{const s=e.target;
+  if(s.id==="f-vid"&&vaultItems){const x=vaultItems.find(v=>v.id===s.value);$("#f-pw").value=x?x.password||"":"";if(x&&x.login)$("#f-login").value=x.login;return}
   if(s.dataset?.lkc&&dlgCtx?.kind==="look"){dlgCtx.L[s.dataset.lkc]=s.value;drawLook();return}
   if(s.dataset?.qtoggle){const q=state.sys.quests.find(x=>x.id===s.dataset.qtoggle);if(q){q.active=s.checked;if(!q.active&&state.sys.daily?.ids?.includes(q.id)&&!qDoneToday(q))state.sys.daily={};change();render()}return}
   if(s.dataset?.bmf!==undefined){dlgCtx.folders[+s.dataset.bmf].on=s.checked;return}
@@ -2638,6 +2689,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Tab"&&e.target.id==="d-text"&&!e.target.readOnly){e.preventDefault();const t=e.target,a=t.selectionStart;t.setRangeText("  ",a,t.selectionEnd,"end");docInfo();return}
   if(e.key==="Enter"){const id=e.target.id;
     if(id==="m"){e.preventDefault();unlock();return}if(id==="m2"){e.preventDefault();createNew();return}if(id==="g-path"||id==="g-token"||id==="g-repo"){e.preventDefault();connect();return}if(id==="g-newtoken"){e.preventDefault();newToken();return}if(id==="mnew"){e.preventDefault();unlockNewPass();return}if(id==="cp-new2"){e.preventDefault();changePass();return}if(id==="vp-new2"){e.preventDefault();changeVaultPass();return}
+    if(id==="va-p"){e.preventDefault();$('[data-act="vask"]').click();return}if(id==="f-vm"){e.preventDefault();$('[data-act="fpwopen"]').click();return}
     if(id==="mp"){e.preventDefault();$('[data-act="vopen"]').click()}
     if(id==="mp2"){e.preventDefault();$('[data-act="vcreate"]').click()}
     if(id==="tb-newcat"){e.preventDefault();$('[data-act="tbaddcat"]').click();return}
