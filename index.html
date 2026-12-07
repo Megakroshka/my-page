@@ -595,7 +595,7 @@ html,body{overflow-x:hidden}
   .ib{width:40px;height:40px}
   .toast,.errbar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   .row{grid-template-columns:auto 1fr;padding:12px}
-  .acts{grid-column:2;margin-left:-8px}
+  .acts{grid-column:2;margin-left:-8px;flex-wrap:wrap}
   .hero-in{padding:18px}.htile{width:46px;height:46px;border-radius:13px}
   .board{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 }
@@ -659,9 +659,9 @@ const BASE_SECTIONS = [
   {id:"system",title:"Система",sub:"Уровни, задания и достижения."},
   "sep",
   {id:"sites",title:"Сайты движков",sub:"Админки и сайты движков 4 и 2. Логин и пароль под глазиком.",engines:["4","2"],status:true,groupBy:"engine",creds:true},
-  {id:"projects",title:"Проекты",sub:"Проекты движка 4: прод и тест, какие ASR, TTS и LLM подключены. Цифру в квадратике можно менять: нажми на неё.",wf:true,env:true,stack:true,groupBy:"env"},
+  {id:"projects",title:"Проекты",sub:"Проекты движка 4: прод и тест, какие ASR, TTS и LLM подключены. Цифру в квадратике можно менять: нажми на неё.",wf:true,env:true,stack:true,creds:true,groupBy:"env"},
   {id:"diary",title:"Дневник",sub:"Как прошёл день: настроение, пара строк, рисунки и стикеры."},
-  {id:"sheets",title:"Google-таблицы",sub:"Ссылки на Google-таблицы."},
+  {id:"sheets",title:"Google-таблицы",sub:"Ссылки на Google-таблицы.",creds:true},
   "sep",
   {id:"notes",title:"Заметки",sub:"Быстрые записки для себя. Пиши прямо на стикере."},
   {id:"habits",title:"Привычки и цели",sub:"Отмечай дни галочками. Огонёк — сколько дней подряд."},
@@ -670,7 +670,7 @@ const BASE_SECTIONS = [
   {id:"apps",title:"Приложения",sub:"Программы, где их взять. Логин и пароль под глазиком, сам пароль хранится в разделе «Пароли».",creds:true},
   "customtabs",
   {id:"kb",title:"База знаний",sub:"Промпты и большие тексты. Хранятся версии, можно привязать к проектам."},
-  {id:"scripts",title:"Скрипты (архив)",sub:"Старый раздел. Показывается, пока здесь есть записи.",engines:["","4","2"],env:"opt",groupBy:"engine",hideEmpty:true},
+  {id:"scripts",title:"Скрипты (архив)",sub:"Старый раздел. Показывается, пока здесь есть записи.",engines:["","4","2"],env:"opt",groupBy:"engine",hideEmpty:true,creds:true},
   "sep",
   {id:"vault",title:"Пароли",sub:"Зашифрованы мастер-паролем. Без него их не прочитать, даже открыв файл."},
   {id:"trash",title:"Корзина",sub:"Удалённое хранится здесь 30 дней. Можно восстановить или удалить насовсем."},
@@ -697,7 +697,7 @@ function rebuildSections(){
   const def=[];let sepN=0;
   for(const b of BASE_SECTIONS){
     if(b==="sep"){def.push(["sep:"+(++sepN),"sep"]);continue}
-    if(b==="customtabs"){for(const t of tabs)def.push([t.id,{id:t.id,title:t.title||"Без названия",sub:t.sub||"",icon:t.icon||"folder",color:t.color||"#9D6BFF",gif:t.gif,cats:true,tab:t}]);def.push(["addtab","addtab"]);continue}
+    if(b==="customtabs"){for(const t of tabs)def.push([t.id,{id:t.id,title:t.title||"Без названия",sub:t.sub||"",icon:t.icon||"folder",color:t.color||"#9D6BFF",gif:t.gif,cats:true,creds:true,tab:t}]);def.push(["addtab","addtab"]);continue}
     def.push([b.id,b]);
   }
   let order=def;const no=st&&st.navOrder;
@@ -978,8 +978,8 @@ async function changePass(){
   toast(hadQuick?"Мастер-пароль изменён. Быстрый вход включи заново в меню":"Мастер-пароль изменён");
 }
 function openVaultPass(){
-  showDlg(`<h2>Сменить пароль раздела «Пароли»</h2>
-  <label class="f">Текущий пароль раздела<input id="vp-old" type="password" autocomplete="off"></label>
+  showDlg(`<h2>Сменить мастер-пароль «Паролей»</h2><p class="pwhint">Это пароль от раздела «Пароли» и глазиков в записях. Пароль входа в справочник не меняется.</p>
+  <label class="f">Текущий мастер-пароль<input id="vp-old" type="password" autocomplete="off"></label>
   <label class="f">Новый пароль<input id="vp-new" type="password" autocomplete="off"></label>
   <label class="f">Новый пароль ещё раз<input id="vp-new2" type="password" autocomplete="off"></label>
   <div class="dlgfoot"><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="vpsave">Сменить</button></div></div>`,{kind:"vp"});
@@ -987,9 +987,12 @@ function openVaultPass(){
 async function changeVaultPass(){
   const o=$("#vp-old").value,n=$("#vp-new").value,n2=$("#vp-new2").value;
   if(n.length<4){toast("Минимум 4 символа");return}if(n!==n2){toast("Новые пароли не совпадают");return}
-  try{const k=await deriveKey(o,ub64(state.vault.salt));await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(state.vault.iv)},k,ub64(state.vault.ct))}catch{toast("Текущий пароль неверный");return}
-  const salt=crypto.getRandomValues(new Uint8Array(16));vaultKey=await deriveKey(n,salt);state.vault.salt=b64(salt);await sealVault();
-  closeDlg();toast("Пароль раздела изменён. Нажми «Сохранить»");
+  let items;try{const k=await deriveKey(o,ub64(state.vault.salt));items=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(state.vault.iv)},k,ub64(state.vault.ct))))}catch{toast("Текущий мастер-пароль неверный");return}
+  if(vaultItems)items=vaultItems;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await deriveKey(n,salt),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(items)));
+  state.vault={salt:b64(salt),iv:b64(iv),ct:b64(ct)};if(vaultItems)vaultKey=key;change();
+  closeDlg();render();toast("Мастер-пароль «Паролей» изменён. Нажми «Сохранить»");
 }
 function extraReset(){if(failCount>=2&&$("#gextra"))$("#gextra").innerHTML='<button class="lnk" data-act="greset">Сбросить подключение на этом устройстве</button>'}
 async function unlock(){const p=$("#m").value;if(!p)return;unlockMode="master";return unlockWith(p)}
@@ -1133,12 +1136,12 @@ async function saveConn(){
 }
 
 /* ---------- таймер паролей ---------- */
-const VAULT_SECONDS=60;
-let vaultTimer=null,vaultUntil=0;
+const VAULT_SECONDS=60,PEEK_SECONDS=120;
+let vaultTimer=null,vaultUntil=0,vaultDur=VAULT_SECONDS;
 const leftMs=()=>Math.max(0,vaultUntil-Date.now());
 const fmtLeft=()=>{const t=Math.ceil(leftMs()/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
-const vaultPct=()=>Math.min(100,leftMs()/(VAULT_SECONDS*1000)*100);
-function startVaultTimer(){vaultUntil=Date.now()+VAULT_SECONDS*1000;clearInterval(vaultTimer);vaultTimer=setInterval(vaultTick,250)}
+const vaultPct=()=>Math.min(100,leftMs()/(vaultDur*1000)*100);
+function startVaultTimer(sec=VAULT_SECONDS){vaultDur=sec;vaultUntil=Date.now()+sec*1000;clearInterval(vaultTimer);vaultTimer=setInterval(vaultTick,250)}
 function vaultTick(){
   if(!vaultItems){clearInterval(vaultTimer);return}
   if(dlgCtx?.kind==="item"&&document.querySelector("#f-pw:not([data-legacy])")&&leftMs()<15000)vaultUntil=Date.now()+15000;
@@ -1177,11 +1180,11 @@ async function migratePw(){if(!vaultItems)return 0;let n=0;
     if(!v){v={id:uid(),where:it.name||"Без названия",url:it.url||"",login:it.login||"",password:it.pw,note:""};vaultItems.push(v)}
     it.vid=v.id;delete it.pw;n++}
   if(n)await sealVault();return n}
-async function vaultUnlock(p){await openVault(p);startVaultTimer();const n=await migratePw();if(n)toast(`Пароли из записей (${n}) перенесены в «Пароли»`)}
+async function vaultUnlock(p,sec=PEEK_SECONDS){await openVault(p);startVaultTimer(sec);const n=await migratePw();if(n)toast(`Пароли из записей (${n}) перенесены в «Пароли»`)}
 function needVault(fn){if(vaultItems||!state.vault){fn();return}
-  showDlg(`<h2>Мастер-пароль</h2><p class="pwhint">Пароль от раздела «Пароли». Откроется на ${VAULT_SECONDS} секунд.</p>
+  showDlg(`<h2>Мастер-пароль</h2><p class="pwhint">Пароль от раздела «Пароли». Откроется на 2 минуты: за это время можно посмотреть и другие пароли глазиком, без повторного ввода. Продлить нельзя.</p>
   <label class="f">Мастер-пароль<input id="va-p" type="password" autocomplete="current-password"></label>
-  <div class="dlgfoot"><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="vask">Открыть</button></div></div>`,{kind:"vask",fn})}
+  <div class="dlgfoot"><button class="lnk" data-act="vpopen">Сменить мастер-пароль</button><div class="r"><button class="btn" data-act="close">Отмена</button><button class="btn primary" data-act="vask">Открыть</button></div></div>`,{kind:"vask",fn})}
 
 /* ---------- графика ---------- */
 const I={
@@ -1269,10 +1272,15 @@ function emptyBox(text,btn){return `<div class="empty-state">${ico(SEC[cur]?.ico
 const STYPES=[["asr","ASR"],["tts","TTS"],["both","ASR и TTS"]];
 const stLabel=v=>(STYPES.find(x=>x[0]===v)||[0,""])[1];
 let spFilter="all";
+function pwBar(s,items){
+  if(!s.creds||!state.vault||!items.some(hasPw))return "";
+  if(!vaultItems)return `<div class="vtimerbox"><div class="vtop"><span>🔒 Пароли скрыты. Глазик спросит мастер-пароль и откроет их на 2 минуты.</span><button class="chip" data-act="pwunlock">Открыть</button></div></div><div class="filters"><button class="chip" data-act="vpopen">Сменить мастер-пароль</button></div>`;
+  const all=items.filter(hasPw).every(i=>shown.has("a:"+i.id));
+  return `<div class="vtimerbox"><div class="vtop"><span>🔓 Пароли открыты, закроются через <b class="vtimer">${fmtLeft()}</b></span></div><div class="vbar"><i style="width:${vaultPct()}%"></i></div></div><div class="filters"><button class="chip" data-act="vlock">Закрыть сейчас</button><button class="chip" data-act="pwall">${all?"Скрыть все":"Показать все"}</button><button class="chip" data-act="vpopen">Сменить мастер-пароль</button></div>`}
 function renderSection(s){
   if(s.cats)return renderCatSection(s);
   let items=state.items.filter(i=>i.sec===s.id);
-  let h=hero(s.id,s.title,s.sub);
+  let h=hero(s.id,s.title,s.sub)+pwBar(s,items);
   if(s.speech){
     h+=`<div class="filters"><button class="chip ${spFilter==="all"?"on":""}" data-spf="all">Все</button>${STYPES.map(([v,l])=>`<button class="chip ${spFilter===v?"on":""}" data-spf="${v}">${l}</button>`).join("")}${items.length?`<span class="gap"></span><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button>`:""}</div>`;
     if(!items.length)return h+emptyBox("Здесь пока пусто.","+ Добавить первую запись")+listsBlock();
@@ -1347,8 +1355,8 @@ function renderVault(){
    <div class="f"><input type="password" id="mp1" placeholder="Мастер-пароль" autocomplete="new-password"></div><div class="f"><input type="password" id="mp2" placeholder="Ещё раз" autocomplete="new-password"></div>
    <button class="btn primary" data-act="vcreate" style="width:100%">Создать хранилище</button></div>`;
   if(!vaultItems)return h+`<div class="lock"><h2>Пароли закрыты</h2><p>Введи мастер-пароль. После перезагрузки страницы раздел закроется сам.</p>
-   <div class="f"><input type="password" id="mp" placeholder="Мастер-пароль" autocomplete="current-password"></div><button class="btn primary" data-act="vopen" style="width:100%">Открыть</button></div>`;
-  h+=`<div class="vtimerbox"><div class="vtop"><span>Закроется через <b class="vtimer">${fmtLeft()}</b></span><button class="chip" data-act="vextend">+1 мин</button></div><div class="vbar"><i style="width:${vaultPct()}%"></i></div></div><div class="filters"><button class="chip" data-act="vlock">Закрыть сейчас</button><button class="chip" data-act="vpopen">Сменить пароль раздела</button></div>`;
+   <div class="f"><input type="password" id="mp" placeholder="Мастер-пароль" autocomplete="current-password"></div><button class="btn primary" data-act="vopen" style="width:100%">Открыть</button><button class="lnk" data-act="vpopen" style="margin-top:12px">Сменить мастер-пароль</button></div>`;
+  h+=`<div class="vtimerbox"><div class="vtop"><span>Закроется через <b class="vtimer">${fmtLeft()}</b></span><button class="chip" data-act="vextend">+1 мин</button></div><div class="vbar"><i style="width:${vaultPct()}%"></i></div></div><div class="filters"><button class="chip" data-act="vlock">Закрыть сейчас</button><button class="chip" data-act="vpopen">Сменить мастер-пароль</button></div>`;
   if(!vaultItems.length)return h+emptyBox("Паролей пока нет.","+ Добавить пароль");
   return h+`<div class="list">${[...vaultItems].sort((a,b)=>(a.where||"").localeCompare(b.where||"","ru")).map(vaultRow).join("")}</div>`;
 }
@@ -2333,7 +2341,7 @@ function moveSelected(){
 function renderCatSection(s){
   const tab=s.tab,cats=tab.cats;let items=state.items.filter(i=>i.sec===s.id);
   const valid=new Set(cats.map(c=>c.id));const noCat=items.filter(i=>!valid.has(i.cat));
-  let h=hero(s.id,s.title,s.sub);
+  let h=hero(s.id,s.title,s.sub)+pwBar(s,items);
   h+=`<div class="filters"><button class="chip ${catFilter==="all"?"on":""}" data-catf="all">Все</button>${cats.map(c=>`<button class="chip ${catFilter===c.id?"on":""}" data-catf="${c.id}">${esc(c.name)}</button>`).join("")}${noCat.length&&cats.length?`<button class="chip ${catFilter==="none"?"on":""}" data-catf="none">Без категории</button>`:""}
   <span class="gap"></span><button class="chip addcat" data-act="addcat">+ Категория</button><button class="chip addcat ${selMode?"on":""}" data-act="selmode">Выбрать и переместить</button><button class="chip addcat" data-act="tabsettings">${ico("gear",13)} Настроить вкладку</button></div>`;
   if(!items.length)return h+emptyBox("Здесь пока пусто.","+ Добавить первую запись");
@@ -2440,7 +2448,7 @@ document.addEventListener("click",async e=>{
   if(d.wf){const it=state.items.find(i=>i.id===d.wf);if(it){const v=prompt("Цифра или короткая пометка (до 12 знаков):",it.wf||"4");if(v!==null){it.wf=v.trim().slice(0,12)||"4";change();render()}}return}
   if(d.apeek){const it=state.items.find(i=>i.id===d.apeek);if(!it)return;const k="a:"+it.id;
     if(shown.has(k)&&pwVisible(it)){shown.delete(k);render();return}
-    needVault(()=>{shown.add(k);setTimeout(()=>{if(shown.delete(k)&&state)render()},20000);render()});return}
+    needVault(()=>{shown.add(k);render()});return}
   if(d.acopy){const it=state.items.find(i=>i.id===d.acopy);if(!it)return;needVault(()=>{const p=itemPw(it);if(!p){toast("Пароль не найден в «Пароли»");return}copy(p)});return}
   if(t.closest('[data-seg="lk"]')&&d.v!==undefined){t.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===t));const r=$("#f-progrow");if(r)r.hidden=d.v==="ref";return}
   if(d.eng){engFilter=d.eng;render();return}
@@ -2526,6 +2534,8 @@ document.addEventListener("click",async e=>{
     case "save":saveFile();break;
     case "vask":{const p=$("#va-p")?.value;if(!p)return;const fn=dlgCtx.fn;try{await vaultUnlock(p)}catch{toast("Неверный мастер-пароль");return}closeDlg();fn();render();break}
     case "fpwopen":{const p=$("#f-vm")?.value;if(!p)return;try{await vaultUnlock(p)}catch{toast("Неверный мастер-пароль");return}if(dlgCtx?.kind!=="item")break;const lg=$("#f-login").value;$("#f-pwwrap").innerHTML=pwBlock(dlgCtx.it);$("#f-login").value=lg;render();$("#f-pw")?.focus();break}
+    case "pwunlock":needVault(()=>render());break;
+    case "pwall":{const s=SEC[cur];const its=state.items.filter(i=>i.sec===cur&&hasPw(i));const all=its.every(i=>shown.has("a:"+i.id));its.forEach(i=>all?shown.delete("a:"+i.id):shown.add("a:"+i.id));render();break}
     case "pwpeek":{const f=$("#f-pw");if(f)f.type=f.type==="password"?"text":"password";break}
     case "trempty":if(confirm(`Удалить из корзины всё (${state.trash.length}) навсегда? Это не отменить.`)){state.trash=[];change();render()}break;
     case "menu":document.body.classList.add("navopen");break;
@@ -2641,7 +2651,7 @@ document.addEventListener("click",async e=>{
       change();closeDlg();render();break}
     case "del":if(confirm("Удалить запись? Она попадёт в корзину.")){const delId=dlgCtx.it.id;const delIt=state.items.find(i=>i.id===delId);toTrash("item",delIt,trashFrom(delIt),delIt.name,delIt.sec==="projects"?{links:{docs:state.docs.filter(x=>x.projects.includes(delId)).map(x=>x.id),tasks:state.tasks.filter(x=>x.project===delId).map(x=>x.id),journal:state.journal.filter(x=>x.project===delId).map(x=>x.id)}}:null);state.docs.forEach(x=>x.projects=x.projects.filter(p=>p!==delId));state.tasks.forEach(x=>{if(x.project===delId)x.project=""});state.journal.forEach(x=>{if(x.project===delId)x.project=""});state.items=state.items.filter(i=>i.id!==delId);change();closeDlg();render()}break;
     case "vcreate":{const a=$("#mp1").value,b=$("#mp2").value;if(a.length<4){toast("Минимум 4 символа");return}if(a!==b){toast("Пароли не совпадают");return}await createVault(a);startVaultTimer();await migratePw();render();toast("Хранилище создано. Не забудь нажать «Сохранить»");break}
-    case "vopen":try{await vaultUnlock($("#mp").value);render()}catch{toast("Неверный мастер-пароль")}break;
+    case "vopen":try{await vaultUnlock($("#mp").value,VAULT_SECONDS);render()}catch{toast("Неверный мастер-пароль")}break;
     case "vlock":lockVault();break;
     case "vextend":vaultUntil=Math.min(vaultUntil+60000,Date.now()+5*60000);vaultTick();toast("+1 минута");break;
     case "vsave":{const{v,isNew}=dlgCtx;const where=$("#v-where").value.trim();if(!where){toast("Укажи, где этот пароль");return}
